@@ -1,8 +1,12 @@
 [
-  { "caption": "#", "place": "Chongqing, China", "src": "photographs/chinesenight.jpeg", "lat": 29.563, "lng": 106.5516 },
-  { "caption": "#", "place": "Rumaithiya, Kuwait", "src": "photographs/kittens.jpeg", "lat": 29.314, "lng": 48.075 },
-  { "caption": "#", "place": "Zhangjiajie, China", "src": "photographs/water.jpeg", "lat": 29.117, "lng": 110.479 },
-  { "caption": "#", "place": "Texas, USA", "src": "photographs/antelope.jpeg", "lat": 31.9686, "lng": -99.9018 },
-  { "caption": "#", "place": "China", "src": "photographs/architecture.jpeg", "lat": 39.9042, "lng": 116.4074 },
-  { "caption": "#", "place": "Vík, Iceland", "src": "photographs/icelandaurora.jpeg", "lat": 63.4186, "lng": -19.006 }
+  { "caption": "#", "place": "Chongqing, China", "src": "photographs/chongqing_china.jpeg", "lat": 29.563, "lng": 106.5516 },
+  { "caption": "#", "place": "Rumaithiya, Kuwait", "src": "photographs/rumaithiya_kuwait.jpeg", "lat": 29.314, "lng": 48.075 },
+  { "caption": "#", "place": "Zhangjiajie, China", "src": "photographs/zhangjiajie_China.jpeg", "lat": 29.117, "lng": 110.479 },
+  { "caption": "#", "place": "Texas, USA", "src": "photographs/texas_usa.jpeg", "lat": 31.9686, "lng": -99.9018 },
+  { "caption": "#", "place": "Chongqing, China", "src": "photographs/chongqing_china2.jpeg", "lat": 29.563, "lng": 106.5516 },
+  { "caption": "#", "place": "Vík, Iceland", "src": "photographs/vik_iceland.jpeg", "lat": 63.4186, "lng": -19.006 },
+  { "caption": "#", "place": "Kauniainen, Finland", "src": "photographs/kauniainen_finland.jpeg", "lat": 60.2125, "lng": 24.7283 },
+  { "caption": "#", "place": "Muscat, Oman", "src": "photographs/muscat_oman.jpeg", "lat": 23.588, "lng": 58.3829 },
+  { "caption": "#", "place": "New York, USA", "src": "photographs/newyork_usa.jpeg", "lat": 40.7128, "lng": -74.006 },
+  { "caption": "#", "place": "Almaty, Kazakhstan", "src": "photographs/almaty_kazakhstan.jpeg", "lat": 43.222, "lng": 76.8512 }
 ]
