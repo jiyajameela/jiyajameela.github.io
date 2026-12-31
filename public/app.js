@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const get = (n) => fetch(`/api/${n}`).then((r) => r.json());
+const get = (n) => fetch(`./data/${n}.json`).then((r) => r.json());
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const nm = (n) => (SPR.dims[n] ? n : n === "whale" ? "puffer" : "fish");
 const sp = (n, k = 1, cls = "") => SPR.img(nm(n), k, cls);
@@ -224,47 +224,6 @@ const WIN = {
     shell: ["tb-aqua", "travel.txt"], clapper: ["tb-violet", "movies.txt"], chest: ["tb-sun", "projects.exe"], camera: ["tb-blue", "photos.jpg"],
     book: ["tb-violet", "reads.txt"], receipt: ["tb-orange", "experience.txt - The Reef Cafe"], bottle: ["tb-aqua", "bottle.msg"],
 };
-// ---- movies: a turning rack of dvd cases ----
-const DVD = [["--pink", "--violet"], ["--blue", "--aqua"], ["--orange", "--sun"], ["--lime", "--aqua"], ["--violet", "--pink"], ["--red", "--orange"]];
-const dvd = (x, i) => { const [c1, c2] = DVD[i % DVD.length]; return `<button class="dvd" data-i="${i}" aria-label="${esc(x.title)}" style="--a:var(${c1});--b:var(${c2})"><span class="disc" aria-hidden="true"></span><span class="case"><span class="cover">${x.poster ? `<img src="${esc(x.poster)}" alt="" loading="lazy">` : `<i class="dvdtop">DVD VIDEO</i><strong>${esc(x.title)}</strong><em>${esc(x.year)}</em>`}</span></span></button>`; };
-function initRack() {
-    const rack = document.querySelector(".rack"), info = $("reelInfo"); if (!rack) return;
-    const items = [...rack.querySelectorAll(".dvd")], n = items.length, step = (Math.PI * 2) / n, TAU = Math.PI * 2;
-    let rot = 0, vel = 0, snap = null, drag = null, front = -1, running = false, rx = 300;
-    const frontIdx = () => ((Math.round(-rot / step) % n) + n) % n;
-    const layout = () => {
-        rx = Math.max(120, rack.clientWidth * 0.34);
-        items.forEach((el, i) => {
-            const t = i * step + rot, z = Math.cos(t), d = (z + 1) / 2;
-            el.style.transform = `translateX(-50%) translate(${Math.sin(t) * rx}px,${-(1 - z) * 34}px) scale(${0.56 + 0.44 * d})`;
-            el.style.zIndex = Math.round(d * 100); el.style.filter = `brightness(${0.6 + 0.4 * d})`;
-        });
-        const f = frontIdx();
-        if (f !== front) {
-            front = f; items.forEach((el, i) => { el.classList.toggle("on", i === f); el.setAttribute("aria-current", i === f); });
-            const x = D.movies[f]; info.innerHTML = `<b>${esc(x.title)}</b><span class="meta">${esc(x.year)} · ${"★".repeat(x.stars)}</span><p>${esc(x.line)}</p>`;
-        }
-    };
-    const loop = () => {
-        if (!drag) {
-            if (Math.abs(vel) > 0.0015) { rot += vel; vel *= 0.93; snap = null; }
-            else { const to = snap ?? Math.round(rot / step) * step; rot += (to - rot) * 0.16; if (Math.abs(to - rot) < 0.0008) { rot = to; snap = null; layout(); running = false; return; } }
-        }
-        layout(); requestAnimationFrame(loop);
-    };
-    const go = () => { if (!running) { running = true; requestAnimationFrame(loop); } };
-    const toFront = (i) => { let d = (-i * step - rot) % TAU; if (d > Math.PI) d -= TAU; if (d < -Math.PI) d += TAU; snap = rot + d; vel = 0; go(); };
-    const nudge = (k) => { snap = (Math.round(rot / step) + k) * step; vel = 0; go(); };
-    rack.addEventListener("pointerdown", (e) => { if (e.button > 0) return; drag = { x: e.clientX, last: e.clientX, moved: false, item: e.target.closest(".dvd"), id: e.pointerId }; vel = 0; snap = null; rack.setPointerCapture(e.pointerId); });
-    rack.addEventListener("pointermove", (e) => { if (!drag) return; const dx = e.clientX - drag.last; drag.last = e.clientX; if (Math.abs(e.clientX - drag.x) > 5) drag.moved = true; if (drag.moved) { rot += dx / rx; vel = dx / rx; go(); } });
-    const up = () => { if (!drag) return; const d = drag; drag = null; if (!d.moved && d.item) toFront(+d.item.dataset.i); else go(); };
-    rack.addEventListener("pointerup", up); rack.addEventListener("pointercancel", up);
-    rack.addEventListener("click", (e) => { const it = e.target.closest(".dvd"); if (it && e.detail === 0) toFront(+it.dataset.i); }); // keyboard
-    rack.addEventListener("keydown", (e) => { if (e.key === "ArrowRight") { nudge(-1); e.preventDefault(); } if (e.key === "ArrowLeft") { nudge(1); e.preventDefault(); } });
-    document.querySelector(".rack-prev").addEventListener("click", () => nudge(1));
-    document.querySelector(".rack-next").addEventListener("click", () => nudge(-1));
-    new ResizeObserver(layout).observe(rack); layout();
-}
 const VIEWS = {
     shell: () => `<div class="traits">${D.travel.traits.map((t) => `<div class="trait">${sp(t.icon, 1)}<h4>${esc(t.head)}</h4><p>${esc(t.text)}</p></div>`).join("")}</div>${chips(D.travel.places)}`,
     camera: () => { const R = ["4/5", "1/1", "3/4", "5/4", "4/3", "1/1"]; return `<div class="photos">${D.photos.map((f, i) => `<figure class="photo" style="--ph:${(i * 47 + 170) % 360};--r:${R[i % 6]}">${f.src ? `<img src="${esc(f.src)}" alt="${esc(f.caption)}" loading="lazy">` : ""}<figcaption>${esc(f.caption)} · ${esc(f.place)}</figcaption></figure>`).join("")}</div>`; },
@@ -413,17 +372,23 @@ $("warn-no").addEventListener("click", () => { const w = $("warn"); w.classList.
 // ===== contact form =====
 $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
-    const res = await fetch("/api/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-    const d = await res.json();
-    $("status").textContent = res.ok ? "bottle launched. thank you!" : d.error;
+    const data = Object.fromEntries(new FormData(e.target));
+
+  const res = await fetch("https://formspree.io/f/maejkjyy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(data),
+  });
+    const d = await res.json().catch(() => ({}));
+    $("status").textContent = res.ok ? "bottle launched. thank you!" : (d.error || "could not send");
     if (res.ok) { e.target.reset(); play("chime"); }
 });
 
 // ===== load data =====
 (async () => {
-    const names = ["profile", "travel", "photos", "experience", "projects", "articles", "movies", "tank", "words", "looking"];
-    const all = await Promise.all(names.map(get)); names.forEach((k, i) => (D[k] = all[i]));
-    D.tank.forEach((m) => (M[m.id] = { ...m }));
-    buildHero(D.profile); buildThings(); buildChecks(D.looking); buildDock(D.words); setCount(); measure();
-    if (hashId()) showPage(hashId());
+  const names = ["profile", "travel", "photos", "experience", "projects", "articles", "movies", "tank", "words", "looking"];
+  const all = await Promise.all(names.map(get)); names.forEach((k, i) => (D[k] = all[i]));
+  D.tank.forEach((m) => (M[m.id] = { ...m }));
+  buildHero(D.profile); buildThings(); buildChecks(D.looking); buildDock(D.words); setCount(); measure();
+  if (hashId()) showPage(hashId());
 })();
