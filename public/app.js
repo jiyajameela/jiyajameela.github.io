@@ -2,7 +2,7 @@ const $ = (id) => document.getElementById(id);
 const esc = (s = "") => String(s).replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const rnd = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
-const get = (n) => fetch(`/api/${n}`).then((r) => r.json());
+const get = (n) => fetch(`./data/${n}`).then((r) => r.json());
 const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
 const nm = (n) => (SPR.dims[n] ? n : n === "whale" ? "puffer" : "fish");
 const sp = (n, k = 1, cls = "") => SPR.img(nm(n), k, cls);
