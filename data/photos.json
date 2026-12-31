@@ -8,5 +8,5 @@
   { "caption": "#", "place": "Kauniainen, Finland", "src": "photographs/kauniainen_finland.jpeg", "lat": 60.2125, "lng": 24.7283 },
   { "caption": "#", "place": "Muscat, Oman", "src": "photographs/muscat_oman.jpeg", "lat": 23.588, "lng": 58.3829 },
   { "caption": "#", "place": "New York, USA", "src": "photographs/newyork_usa.jpeg", "lat": 40.7128, "lng": -74.006 },
-  { "caption": "#", "place": "Almaty, Kazakhstan", "src": "photographs/almaty_kazakhstan.jpeg", "lat": 43.222, "lng": 76.8512 }
+  { "caption": "#", "place": "Almaty, Kazhakstan", "src": "photographs/almaty_kazhakstan.jpeg", "lat": 43.222, "lng": 76.8512 }
 ]
