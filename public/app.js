@@ -1208,7 +1208,7 @@ const VIEWS = {
           ${sp("hook", 1)}
         </div>
 
-        <divs="receipt">
+        <div class="receipt">
           <div class="c">
             <div class="rico">
               ${sp("fish", 1)}
