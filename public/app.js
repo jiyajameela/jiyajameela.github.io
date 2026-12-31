@@ -1532,7 +1532,7 @@ function showPage(id, at) {
         </aside>
 
         <section class="pg-right">
-          ${VIEWS}
+          ${(VIEWS[id] || (() => ""))()}
         </section>
 
       </div>
