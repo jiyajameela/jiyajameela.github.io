@@ -225,33 +225,10 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
 .photos{columns:3 220px;column-gap:14px}
 .photo{margin:0 0 14px;break-inside:avoid;background:#fff;padding:8px;outline:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
 .photo:before{content:"";display:block;aspect-ratio:var(--r);background:linear-gradient(135deg,hsl(var(--ph) 85% 70%),hsl(calc(var(--ph) + 50) 80% 55%))}
-.photo img{width:100%;display:block}.photo img+*{}
+.photo img{width:100%;display:block}
 .photo:has(img):before{display:none}
 .photo figcaption{font-size:20px;margin-top:6px}
 .btnlink{display:inline-block;margin-top:16px}
-
-/* receipt page */
-.hang{display:flex;flex-direction:column;align-items:center;--px:4px}
-.hang .cord{width:4px;height:44px;background:var(--ink)}
-.hang .hk{margin-top:-2px}
-.receipt{position:relative;width:min(100%,430px);background:var(--paper);padding:26px 24px 20px;font-family:var(--f-r);font-size:15px;line-height:1.35;color:var(--ink);margin-top:-6px;filter:drop-shadow(6px 6px 0 var(--ink));--paper:#FFFDF4}
-.receipt:after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:12px;background:linear-gradient(135deg,var(--paper) 50%,transparent 50%) 0 0/16px 12px,linear-gradient(225deg,var(--paper) 50%,transparent 50%) 0 0/16px 12px}
-.receipt .c{text-align:center}
-.receipt h4{margin:6px 0 2px;font-family:var(--f-r);font-weight:700;font-size:22px;letter-spacing:.08em}
-.receipt .rico{display:flex;justify-content:center;--px:3px}
-.receipt .sealine{letter-spacing:.1em;opacity:.7;margin-top:2px}
-.receipt hr{border:0;border-top:2px dashed var(--ink);margin:12px 0}
-.receipt .row{display:flex;gap:6px;align-items:baseline}
-.receipt .row b,.receipt .row span{white-space:normal}
-.receipt .row b{font-weight:700;text-transform:uppercase}
-.receipt .row .dots2{flex:1;border-bottom:2px dotted var(--ink);min-width:12px;transform:translateY(-3px)}
-.receipt .row span:last-child,.receipt .row b+i+span{text-align:right;white-space:nowrap}
-.receipt .item{margin-bottom:9px}
-.receipt .item small{display:block;font-size:13px;opacity:.8;margin-top:1px}
-.receipt .total{font-size:17px}
-.receipt .barcode{height:44px;margin:12px 6px 4px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 13px)}
-.stamp{position:absolute;right:16px;bottom:34px;transform:rotate(-12deg);border:3px solid var(--pink);color:var(--pink);font-family:var(--f-d);font-weight:700;font-size:20px;padding:3px 10px;opacity:.9;background:rgba(255,253,244,.55);text-transform:uppercase;pointer-events:none}
-.pg-blurb{font-size:24px;margin:0}
 
 @media (max-width:860px){
     .hero{grid-template-columns:1fr;grid-template-areas:"win" "icons" "tip";min-height:0}
@@ -278,6 +255,29 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
     .page{padding:8px}
 }
 @media (prefers-reduced-motion:reduce){*{animation:none!important;scroll-behavior:auto!important}}
+
+/* receipt page */
+.hang{display:flex;flex-direction:column;align-items:center;--px:4px}
+.hang .cord{width:4px;height:44px;background:var(--ink)}
+.hang .hk{margin-top:-2px}
+.receipt{position:relative;width:min(100%,430px);--paper:#FFFDF4;background:var(--paper);padding:26px 24px 20px;font-family:var(--f-r);font-size:15px;line-height:1.35;color:var(--ink);margin-top:-6px;filter:drop-shadow(6px 6px 0 var(--ink))}
+.receipt:after{content:"";position:absolute;left:0;right:0;top:calc(100% - 1px);height:12px;background:linear-gradient(135deg,var(--paper) 50%,transparent 50%) 0 0/16px 12px,linear-gradient(225deg,var(--paper) 50%,transparent 50%) 0 0/16px 12px}
+.receipt .c{text-align:center}
+.receipt h4{margin:6px 0 2px;font-family:var(--f-r);font-weight:700;font-size:22px;letter-spacing:.08em}
+.receipt .rico{display:flex;justify-content:center;--px:3px}
+.receipt .sealine{letter-spacing:.1em;opacity:.7;margin-top:2px}
+.receipt hr{border:0;border-top:2px dashed var(--ink);margin:12px 0}
+.receipt .row{display:flex;gap:6px;align-items:baseline}
+.receipt .row b,.receipt .row span{white-space:normal}
+.receipt .row b{font-weight:700;text-transform:uppercase}
+.receipt .row .dots2{flex:1;border-bottom:2px dotted var(--ink);min-width:12px;transform:translateY(-3px)}
+.receipt .row span:last-child,.receipt .row b+i+span{text-align:right;white-space:nowrap}
+.receipt .item{margin-bottom:9px}
+.receipt .item small{display:block;font-size:13px;opacity:.8;margin-top:1px}
+.receipt .total{font-size:17px}
+.receipt .barcode{height:44px;margin:12px 6px 4px;background:repeating-linear-gradient(90deg,var(--ink) 0 2px,transparent 2px 4px,var(--ink) 4px 5px,transparent 5px 8px,var(--ink) 8px 11px,transparent 11px 13px)}
+.stamp{position:absolute;right:16px;bottom:34px;transform:rotate(-12deg);border:3px solid var(--pink);color:var(--pink);font-family:var(--f-d);font-weight:700;font-size:20px;padding:3px 10px;opacity:.9;background:rgba(255,253,244,.55);text-transform:uppercase;pointer-events:none}
+.pg-blurb{font-size:24px;margin:0}
 
 /* movies: a turning rack of dvd cases */
 .rack{position:relative;height:clamp(300px,29vw,330px);touch-action:pan-y;user-select:none;-webkit-user-select:none;cursor:grab;margin-top:6px}
