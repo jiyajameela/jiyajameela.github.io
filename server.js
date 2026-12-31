@@ -34,6 +34,11 @@ const server = http.createServer((req, res) => {
     return;
   }
 
+  if (req.method === "GET" && url.pathname === "/favicon.ico") {
+    res.writeHead(204);
+    return res.end();
+  }
+
   const file = path.normalize(path.join(PUBLIC, url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname)));
   if (!file.startsWith(PUBLIC)) return send(res, 403, "Forbidden", "text/plain");
   fs.readFile(file, (err, buf) => err ? send(res, 404, "Not found", "text/plain") : send(res, 200, buf, MIME[path.extname(file).toLowerCase()] || "application/octet-stream"));
