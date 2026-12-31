@@ -1,6 +1,8 @@
-[ { "caption": "harbour, early morning", "place": "Chongqinq,China", "src": "photographs/chinesenight.jpeg" },
-  { "caption": "tide pools", "place": "Rumaithiya,Kuwait", "src": "photographs/kittens.jpeg" },
-  { "caption": "night market", "place": "Zhangjiajie,China", "src": "photographs/water.jpeg" },
-  { "caption": "ferry window", "place": "Texas, USA", "src": "photographs/antelope.jpeg" },
-  { "caption": "sea glass", "place": "China", "src": "photographs/architecture.jpeg" },
-  { "caption": "a very good dog", "place": "Vík,Iceland", "src": "photographs/icelandaurora.jpeg" } ]
+[ { "caption": "#", "place": "Chongqinq,China", "src": "photographs/chinesenight.jpeg" },
+  { "caption": "#", "place": "Rumaithiya,Kuwait", "src": "photographs/kittens.jpeg" },
+  { "caption": "#", "place": "Zhangjiajie,China", "src": "photographs/water.jpeg" },
+  { "caption": "#", "place": "Texas, USA", "src": "photographs/antelope.jpeg" },
+  { "caption": "#", "place": "China", "src": "photographs/architecture.jpeg" },
+  { "caption": "#", "place": "Vík,Iceland", "src": "photographs/icelandaurora.jpeg" },
+  { "caption": "#", "place": "Almaty, Kazhakstan", "src": "photographs/kazakhferriswheel.jpeg" } ,
+  { "caption": "#", "place": "New York,USA", "src": "photographs/nycstreets.jpeg" } ]
