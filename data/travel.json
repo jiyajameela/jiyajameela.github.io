@@ -3,4 +3,4 @@
     { "icon": "turtle", "head": "i go slow", "text": "one place, a few days longer than planned. turtles get there too." },
     { "icon": "fish", "head": "i follow the food", "text": "markets first, landmarks second." },
     { "icon": "jelly", "head": "i drift", "text": "the best days are the ones with no plan. replace these with your own." } ],
-  "places": [ "Helsinki", "Tallinn", "Lisbon", "Tokyo" ] }
+  "places": [ [ "Helsinki", "Tallinn", "Kuwait", "United Arab Emirates", "Saudi Arabia", "Bahrain", "Kazakhstan", "Germany", "France", "Switzerland", "Luxembourg", "Austria", "Turkey", "United States of America", "United Kingdoms", "Finland", "Sweden", "Norway", "China", "Estonia", "Oman","India", "Georgia", "Iceland" ] ] }
