@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>portfolio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" ef="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;700&family=VT323&family=Silkscreen&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="wall" aria-hidden="true"></div>
+
+<header class="menubar">
+  <a class="mb-brand" href="#top"><span data-spr="fish" data-k=".5"></span><b id="mb-name">portfolio</b></a>
+  <nav class="mb-links" aria-label="Sections">
+    <a href="#top">home</a><a href="#tank-sec">tank</a><a href="#look">checklist</a><a href="#hi">contact</a>
+  </nav>
+  <button id="snd" data-snd="pop" class="mb-btn" aria-pressed="true">sound: on</button>
+  <span id="clock" class="mb-clock"></span>
+</header>
+
+<main>
+  <!-- 1 · hero -->
+  <section class="hero" id="top">
+    <div class="win hello">
+      <div class="tb tb-pink"><span class="tb-ic" data-spr="fish" data-k=".4"></span><span class="tb-t">hello.exe</span>
+        <span class="ctl" aria-hidden="true"><i>_</i><i>□</i><i class="x">×</i></span></div>
+      <div class="wbody">
+        <h1 class="name" id="name" aria-label="your name">YOUR NAME</h1>
+        <p class="prompt"><span class="gt">&gt;</span> <span id="tagline">student, traveler, collector of small adventures</span><i class="caret"></i></p>
+        <p class="bio" id="bio"></p>
+        <p class="btns" id="links"></p>
+        <div class="puff" aria-hidden="true">
+          <div class="speech">psst. scroll down.<br>the tank is full of stuff.</div>
+          <span data-spr="puffer" data-k="1"></span>
+        </div>
+      </div>
+      <div class="status"><span id="loc">&nbsp;</span><span class="sp"></span><span>1 fish online</span></div>
+    </div>
+
+    <ul class="icons" aria-label="Shortcuts">
+      <li><button class="dicon sel" data-go="tank"><span data-spr="fish" data-k="1.2"></span><b>aquarium.exe</b></button></li>
+      <li><button class="dicon" data-go="receipt"><span data-spr="receipt" data-k=".9"></span><b>receipt.txt</b></button></li>
+      <li><button class="dicon" data-go="bottle"><span data-spr="bottle" data-k=".9"></span><b>bottle.msg</b></button></li>
+    </ul>
+
+    <div class="win tipwin">
+      <div class="tb tb-sun"><span class="tb-t">tip.txt</span><span class="ctl" aria-hidden="true"><i class="x">×</i></span></div>
+      <div class="wbody">your cursor is a fishing hook. click the water to feed the fish.</div>
+    </div>
+  </section>
+
+  <!-- 2 · tank -->
+  <section class="sec" id="tank-sec">
+    <div class="win tankwin">
+      <div class="tb tb-blue"><span class="tb-ic" data-spr="fish" data-k=".4"></span><span class="tb-t">aquarium.exe</span>
+        <span class="ctl" aria-hidden="true"><i>_</i><i>□</i><i class="x">×</i></span></div>
+      <div class="wbody tankbody">
+        <div class="sticky" aria-hidden="true">drag a thing up out of the water.<br>or just click it.</div>
+        <div class="tank-wrap" id="wrap">
+          <div class="tank" id="tank" data-snd="plip">
+            <div class="rays"></div>
+            <div class="lamp"><i></i></div>
+            <div class="surface"></div>
+            <div class="gravel" id="gravel"></div>
+            <div class="weeds" id="weeds"></div>
+            <div id="fishLayer"></div>
+            <button class="critter crab" data-snd="crab" aria-label="a crab"><span data-spr="crab" data-k="1"></span></button>
+            <button class="critter starfish" data-snd="star" aria-label="a starfish"><span data-spr="star" data-k="1"></span></button>
+            <button class="critter jelly" data-snd="jelly" aria-label="a jellyfish"><span data-spr="jelly" data-k="1"></span></button>
+            <canvas id="tankfx" aria-hidden="true"></canvas>
+          </div>
+          <div class="things" id="things"></div>
+        </div>
+      </div>
+      <div class="status"><span id="count">opened 0 of 7</span><span class="segs" id="tsegs" aria-hidden="true"></span><span class="sp"></span><span class="hide-s">click the water to feed the fish</span></div>
+    </div>
+  </section>
+
+  <!-- 3 · checklist -->
+  <section class="sec" id="look">
+    <div class="win lookwin">
+      <div class="tb tb-lime"><span class="tb-ic" data-spr="check" data-k=".6"></span><span class="tb-t" id="look-file">what_i_look_for.exe</span>
+        <span class="ctl" aria-hidden="true"><i>_</i><i>□</i><i class="x">×</i></span></div>
+      <div class="wbody">
+        <h2 id="look-title">what i look for</h2>
+        <p class="hint" id="look-hint">tick what you've got</p>
+        <ul class="checks" id="checks"></ul>
+        <div class="lookfoot">
+          <span class="tcount" id="tickcount">0 / 4 ticked</span>
+          <span class="segs wide" id="lsegs" aria-hidden="true"></span>
+          <a class="btn def" id="cta" href="#hi">let's chat</a>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 4 · contact -->
+  <section class="sec" id="hi">
+    <div class="hi-wrap">
+      <div class="win msgwin">
+        <div class="tb tb-aqua"><span class="tb-ic" data-spr="bottle" data-k=".35"></span><span class="tb-t">bottle.msg - new message</span>
+          <span class="ctl" aria-hidden="true"><i>_</i><i>□</i><i class="x">×</i></span></div>
+        <div class="wbody msgbody">
+          <div class="bottle" aria-hidden="true" data-spr="bottle" data-k="1.4"></div>
+          <form id="form">
+            <label>your name<input class="sunk" name="name" autocomplete="name" required></label>
+            <label>your email<input class="sunk" name="email" type="email" autocomplete="email" required></label>
+            <label>message<textarea class="sunk" name="message" rows="5" required></textarea></label>
+            <div class="formrow"><button class="btn def send">send it out to sea</button><span id="status" role="status"></span></div>
+          </form>
+        </div>
+      </div>
+      <div class="win warn" id="warn" role="alertdialog" aria-label="A note about this site">
+        <div class="tb tb-red"><span class="tb-t">warning</span><span class="ctl" aria-hidden="true"><i class="x">×</i></span></div>
+        <div class="wbody">
+          <div class="warn-row"><span data-spr="bang" data-k=".9"></span>
+            <p>This site is a fish tank, not a spec sheet. No fish were harmed.</p></div>
+          <div class="warn-btns"><button class="btn def" id="warn-ok">OK</button><button class="btn" id="warn-no">cancel</button></div>
+        </div>
+      </div>
+      <div class="foot-line"><span id="foot-name"></span> · <span id="foot-time"></span></div>
+    </div>
+    <div class="crabperch" aria-hidden="true" data-spr="crab" data-k=".8"></div>
+  </section>
+</main>
+
+<footer class="taskbar">
+  <a class="start" href="#top" data-snd="pop"><span data-spr="fish" data-k=".45"></span><b>start</b></a>
+  <span class="sp"></span>
+  <nav class="tray" id="dock" aria-label="Me in one word each"><span class="lab">me, in a word:</span></nav>
+</footer>
+
+<div id="drops" aria-hidden="true"></div>
+<canvas id="linefx" aria-hidden="true"></canvas>
+<div id="hook" class="hook" aria-hidden="true"></div>
+<div class="page" id="page" hidden role="region" aria-label="Pulled out item"></div>
+<script src="sprites.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+{
+  "title": "what i look for",
+  "hint": "tick what you've got",
+  "items": [
+    { "text": "work that matters", "sub": "something real people would miss if it vanished" },
+    { "text": "a kind, curious team", "sub": "people who explain things and ask good questions" },
+    { "text": "room to learn out loud", "sub": "mistakes are fine, hiding them isn't" },
+    { "text": "a little weirdness", "sub": "a fish tank on a portfolio counts" }
+  ],
+  "cta": "let's chat",
+  "ctaDone": "it's a match, let's chat!"
+}

@@ -1,0 +1,9 @@
+[
+  { "id": "shell",   "label": "travel",     "kicker": "a souvenir",           "title": "how i travel",         "fact": "i'd rather stay three extra days than see three extra cities.", "hue": 165 },
+  { "id": "clapper", "label": "movies",     "kicker": "on repeat",            "title": "movies i'd rewatch",   "fact": "my comfort movie involves a fish. no notes.", "hue": 335 },
+  { "id": "chest",   "label": "projects",   "kicker": "the treasure",         "title": "things i've built",    "fact": "experiments that somehow turned into real things", "hue": 28 },
+  { "id": "camera",  "label": "photos",     "kicker": "snapshots",            "title": "photos",               "fact": "most of my photos are of water, one way or another.", "hue": 205 },
+  { "id": "book",    "label": "reads",      "kicker": "washed ashore",        "title": "things i read",        "fact": "i save articles and books i'd send to a friend.", "hue": 275 },
+  { "id": "receipt", "label": "experience", "kicker": "paid in curiosity",    "title": "experience",           "fact": "total so far: 2 years of learning by doing.", "hue": 40 },
+  { "id": "bottle",  "label": "contact",    "kicker": "message in a bottle",  "title": "say hi",               "fact": "bottles wash up faster than you'd think.", "hue": 190 }
+]

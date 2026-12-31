@@ -1,0 +1,9 @@
+[
+  { "icon": "book",   "word": "student" },
+  { "icon": "camera", "word": "traveler" },
+  { "icon": "shell",  "word": "collector" },
+  { "icon": "turtle", "word": "slow" },
+  { "icon": "crab",   "word": "foodie" },
+  { "icon": "jelly",  "word": "drifter" },
+  { "icon": "chest",  "word": "builder" }
+]

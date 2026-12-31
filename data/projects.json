@@ -1,0 +1,44 @@
+[
+  {
+    "title": "StudyAssistant",
+    "year": 2026,
+    "icon": "whale",
+    "description": "AI-powered study assistant built with a 4-person team using Qwen, Groq, and PostgreSQL.",
+    "url": "https://github.com/jiyajameela/Study_Assistant_.git"
+  },
+  {
+    "title": "PhishDetectAI",
+    "year": 2026,
+    "icon": "crab",
+    "description": "AI phishing detector using Qwen, LoRA, and RAG, achieving 99.2% classification accuracy.",
+    "url": "https://github.com/jiyajam/PhishDetectAI"
+  },
+  {
+  "title": "SmartBudget",
+  "year": 2026,
+  "icon": "jelly",
+  "description": "Personal budgeting application for managing finances, tracking expenses, and monitoring spending.",
+  "url": "https://github.com/jiyajameela/SmartBudget.git"
+},
+  {
+    "title": "MineGuard AI",
+    "year": 2025,
+    "icon": "fish",
+    "description": "Computer vision project using YOLOv8 for object detection, video processing, and automated reporting.",
+    "url": "#"
+  },
+  {
+    "title": "Heart Rate Monitoring Device",
+    "year": 2026,
+    "icon": "whale",
+    "description": "IoT health monitoring system using Raspberry Pi Pico W, MicroPython, MQTT, and Kubios Cloud for heart rate and HRV analysis.",
+    "url": "#"
+  },
+  {
+    "title": "UWB Tracking & Lighting System",
+    "year": 2026,
+    "icon": "crab",
+    "description": "Real-time indoor positioning and automated lighting control system developed at Metropolia Software Factory in collaboration with Nokia, using ESP32, Python, FastAPI, React, and Docker.",
+    "url": "#"
+  }
+]

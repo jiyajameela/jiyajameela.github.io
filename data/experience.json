@@ -1,0 +1,49 @@
+{
+  "cafe": "THE REEF CAFE",
+  "subtitle": "receipt of experience",
+  "table": "Table 3",
+  "server": "Jiya Jameela",
+  "items": [
+    {
+      "role": "Software Engineer",
+      "place": "Metropolia Software Factory × Nokia",
+      "dates": "2026-now",
+      "price": "Ongoing",
+      "note": "Developing real-time UWB tracking and lighting systems using Python, ESP32, FastAPI, React, and Docker."
+    },
+    {
+      "role": "Web Developer Intern",
+      "place": "Moppa",
+      "dates": "May-Sep 2026",
+      "price": "0.6y",
+      "note": "Developed responsive React pages, integrated backend APIs, and documented technical requirements."
+    },
+    {
+      "role": "B.Eng. Information Technology",
+      "place": "Metropolia University of Applied Sciences",
+      "dates": "2024-now",
+      "price": "Ongoing",
+      "note": "Specializing in Machine Learning, with projects in AI, computer vision, IoT, and full-stack development."
+    }
+  ],
+  "total": "2+ years",
+  "tip": "curiosity & continuous learning",
+  "blurb": " From building AI-powered applications and computer vision systems to connecting hardware with web technologies, I love exploring how different technologies work together. I'm constantly learning, experimenting, and improving my skills through real-world projects and teamwork.",
+  "skills": [
+    "Python",
+    "JavaScript",
+    "TypeScript",
+    "React",
+    "Figma",
+    "FastAPI",
+    "Machine Learning",
+    "PyTorch",
+    "Computer Vision",
+    "SQL",
+    "Docker",
+    "Git & GitHub",
+    "IoT & ESP32",
+    "REST APIs",
+    "Agile & Scrum"
+  ]
+}

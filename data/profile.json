@@ -1,0 +1,21 @@
+{
+  "name": "Jiya Jameela",
+  "tagline": "software developer, machine learning enthusiast, curious mind",
+  "city": "Espoo, Finland",
+  "timezone": "Europe/Helsinki",
+  "bio": "hi, i'm Jiya! i'm an IT student specializing in machine learning and a software developer who loves building things that solve real problems. from AI-powered applications to full-stack development and hardware integration, i enjoy exploring new technologies and turning ideas into reality. welcome to my little corner of the internet!",
+  "links": [
+    {
+      "label": "email",
+      "url": "mailto:kpjiyajameela@gmail.com"
+    },
+    {
+      "label": "github",
+      "url": "https://github.com/jiyajameela"
+    },
+    {
+      "label": "linkedin",
+      "url": "https://linkedin.com/in/jiya-jameela"
+    }
+  ]
+}
