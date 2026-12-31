@@ -372,9 +372,15 @@ $("warn-no").addEventListener("click", () => { const w = $("warn"); w.classList.
 // ===== contact form =====
 $("form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const res = await fetch("./data/contact", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(Object.fromEntries(new FormData(e.target))) });
-  const d = await res.json();
-  $("status").textContent = res.ok ? "bottle launched. thank you!" : d.error;
+  const data = Object.fromEntries(new FormData(e.target));
+  
+  const res = await fetch("https://formspree.io/f/maejkjyy", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", Accept: "application/json" },
+    body: JSON.stringify(data),
+  });
+  const d = await res.json().catch(() => ({}));
+  $("status").textContent = res.ok ? "bottle launched. thank you!" : (d.error || "could not send");
   if (res.ok) { e.target.reset(); play("chime"); }
 });
 
