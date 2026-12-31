@@ -313,6 +313,9 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
 /* ============================================================
    PHOTO MAP (merged travel+photos)
    ============================================================ */
+/* ============================================================
+   PHOTO MAP (merged travel+photos)
+   ============================================================ */
 
 .map-stage {
     position: relative;
@@ -344,7 +347,6 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
     stroke-width: 1;
 }
 
-/* leader lines: under the pins */
 .map-leaders-svg {
     position: absolute;
     inset: 0;
@@ -354,12 +356,12 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
     z-index: 1;
 }
 .map-leader {
-    stroke: rgba(255, 255, 255, .55);
+    stroke: rgba(255, 255, 255, .6);
     stroke-width: 1.5;
     stroke-dasharray: 3 3;
+    vector-effect: non-scaling-stroke;
 }
 
-/* pins */
 .map-pins {
     position: absolute;
     inset: 0;
@@ -391,7 +393,6 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
     z-index: 20;
 }
 
-/* photo strip below the map */
 .map-strip {
     display: flex;
     gap: 12px;
@@ -438,7 +439,13 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
 }
 
 .map-missing {
+    display: grid;
+    place-items: center;
+    aspect-ratio: 4 / 3;
     padding: 8px;
-    font-size: 12px;
+    font-size: 11px;
     color: #a00;
+    background: #fff3f3;
+    word-break: break-word;
+    text-align: center;
 }

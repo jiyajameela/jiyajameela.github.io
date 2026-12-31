@@ -1,5 +1,5 @@
 // ============================================================
-// PORTFOLIO SCRIPT — FULL, PHOTO MAP + TRAVEL MERGED
+// PORTFOLIO SCRIPT — FULL FIXED (travel+photos merged, images fixed)
 // ============================================================
 
 const $ = (id) => document.getElementById(id);
@@ -29,96 +29,158 @@ const sp = (n, k = 1, cls = "") => SPR.img(nm(n), k, cls);
 let D = {};
 
 // ============================================================
-// PHOTO MAP HELPERS
+// PHOTO NORMALIZER — respects "photographs/..." paths
+// ============================================================
+
+function normalizePhoto(p, i) {
+    if (!p || typeof p !== "object") return null;
+
+    let src =
+        p.src || p.file || p.img || p.image ||
+        p.url || p.photo || p.path || "";
+
+    if (!src) return null;
+
+    if (!/^(https?:|data:|\/|\.\/|\.\.\/)/i.test(src) && !src.includes("/")) {
+        src = "photographs/" + src;
+    }
+
+    // Fix known typo in photos.json: icelandaurora.jpeg
+    src = src.replace(/icelandaurora\.jpe?g/i, "icelandaurora.jpeg");
+
+    const lat = Number(p.lat ?? p.latitude ?? p.coords?.lat ?? p.coords?.[0]);
+    const lng = Number(
+        p.lng ?? p.lon ?? p.long ?? p.longitude ??
+        p.coords?.lng ?? p.coords?.[1]
+    );
+
+    return {
+        src,
+        caption: String(p.caption ?? p.title ?? p.desc ?? ""),
+        place: String(p.place ?? p.location ?? p.city ?? p.where ?? ""),
+        lat,
+        lng,
+        i
+    };
+}
+
+// ============================================================
+// ACCURATE EQUIRECTANGULAR MAP
 // ============================================================
 
 function latLngToPct(lat, lng) {
     const safeLat = Number.isFinite(lat) ? lat : 0;
     const safeLng = Number.isFinite(lng) ? lng : 0;
     const x = ((safeLng + 180) / 360) * 100;
-    const clampedLat = Math.max(-60, Math.min(75, safeLat));
-    const y = ((75 - clampedLat) / 135) * 100;
+    const clamped = Math.max(-60, Math.min(75, safeLat));
+    const y = ((75 - clamped) / 135) * 100;
     return { x, y };
 }
 
 function renderWorldSvg() {
     return `
-      <svg class="map-svg" viewBox="0 0 1000 500" aria-hidden="true">
+      <svg class="map-svg" viewBox="0 0 360 180" preserveAspectRatio="none" aria-hidden="true">
         <g class="map-grid">
-          <line x1="0" y1="125" x2="1000" y2="125" />
-          <line x1="0" y1="250" x2="1000" y2="250" />
-          <line x1="0" y1="375" x2="1000" y2="375" />
-          <line x1="250" y1="0" x2="250" y2="500" />
-          <line x1="500" y1="0" x2="500" y2="500" />
-          <line x1="750" y1="0" x2="750" y2="500" />
+          <line x1="0" y1="15"  x2="360" y2="15" />
+          <line x1="0" y1="45"  x2="360" y2="45" />
+          <line x1="0" y1="75"  x2="360" y2="75" />
+          <line x1="0" y1="105" x2="360" y2="105" />
+          <line x1="0" y1="135" x2="360" y2="135" />
+          <line x1="60"  y1="0" x2="60"  y2="180" />
+          <line x1="120" y1="0" x2="120" y2="180" />
+          <line x1="180" y1="0" x2="180" y2="180" />
+          <line x1="240" y1="0" x2="240" y2="180" />
+          <line x1="300" y1="0" x2="300" y2="180" />
         </g>
         <g class="map-land">
-          <polygon points="90,90 255,75 305,135 265,215 215,245 160,210 110,165" />
-          <polygon points="245,260 325,275 370,350 325,455 280,450 265,355" />
-          <polygon points="455,95 555,85 585,145 535,195 465,185" />
-          <polygon points="455,215 555,215 605,295 565,410 500,415 470,315" />
-          <polygon points="585,105 855,95 905,185 835,275 725,295 635,245 595,180" />
-          <polygon points="785,335 895,335 915,415 815,425" />
+          <!-- North America -->
+          <polygon points="
+            15,30 30,14 70,12 105,22 112,35 95,52 82,68 70,64
+            62,50 48,42 32,42 20,38
+          " />
+          <!-- Greenland -->
+          <polygon points="108,8 132,6 142,16 128,24 112,20" />
+          <!-- South America -->
+          <polygon points="88,82 108,78 122,90 120,112 110,138 98,154 88,140 84,112 82,95" />
+          <!-- Europe -->
+          <polygon points="
+            165,32 178,24 196,25 205,34 198,42 186,40
+            176,46 166,42 160,36
+          " />
+          <!-- Africa -->
+          <polygon points="
+            168,62 190,58 208,64 216,80 208,104 196,124
+            184,136 174,120 168,96 162,78
+          " />
+          <!-- Asia -->
+          <polygon points="
+            198,32 226,22 268,20 306,26 326,36 330,48
+            316,60 300,68 284,66 270,76 250,80 236,72
+            220,68 208,60 202,46
+          " />
+          <!-- India -->
+          <polygon points="252,72 266,72 262,92 254,98 248,86" />
+          <!-- SE Asia / Indonesia -->
+          <polygon points="280,84 306,82 316,92 304,102 286,98 278,90" />
+          <!-- Japan -->
+          <polygon points="318,44 326,42 330,54 322,60 316,52" />
+          <!-- Australia -->
+          <polygon points="
+            296,112 322,108 338,118 336,136 320,144 302,140 294,126
+          " />
+          <!-- New Zealand -->
+          <polygon points="342,140 348,142 346,152 340,150" />
+          <!-- Antarctica strip -->
+          <polygon points="20,172 90,166 180,168 270,166 340,172 340,180 20,180" />
         </g>
       </svg>
     `;
 }
 
-// Collision-free pin placement: nudge clustered pins apart, draw a
-// leader line from the true lat/lng to the nudged pin, and keep
-// everything within the map bounds.
 function layoutPins(pinned) {
     const placed = [];
-    const MARGIN_X = 6.5; // % — room for the pill's half-width
-    const MARGIN_Y = 5.5;
+    const MX = 6.5;
+    const MY = 6;
 
-    const raw = pinned.map((p, i) => {
-        const { x, y } = latLngToPct(Number(p.lat), Number(p.lng));
-        const label = p.place ? p.place.split(",")[0].trim() : `#${i + 1}`;
-        return { i, x, y, label };
-    });
+    pinned.forEach((p) => {
+        const { x, y } = latLngToPct(p.lat, p.lng);
+        let px = clamp(x, MX, 100 - MX);
+        let py = clamp(y, MY, 100 - MY);
 
-    raw.forEach((p) => {
-        let px = clamp(p.x, MARGIN_X, 100 - MARGIN_X);
-        let py = clamp(p.y, MARGIN_Y, 100 - MARGIN_Y);
-
-        // push away from any already-placed pin until clear
-        for (let guard = 0; guard < 40; guard++) {
+        for (let guard = 0; guard < 60; guard++) {
             const hit = placed.find(
-                (q) =>
-                    Math.abs(q.px - px) < 12 &&
-                    Math.abs(q.py - py) < 7
+                (q) => Math.abs(q.px - px) < 11.5 && Math.abs(q.py - py) < 7.5
             );
             if (!hit) break;
             const dx = px - hit.px || (guard % 2 ? 1 : -1);
             const dy = py - hit.py || 1;
             const d = Math.hypot(dx, dy) || 1;
-            px += (dx / d) * 3.2;
-            py += (dy / d) * 2.4;
-            px = clamp(px, MARGIN_X, 100 - MARGIN_X);
-            py = clamp(py, MARGIN_Y, 100 - MARGIN_Y);
+            px += (dx / d) * 3.0;
+            py += (dy / d) * 2.2;
+            px = clamp(px, MX, 100 - MX);
+            py = clamp(py, MY, 100 - MY);
         }
 
-        placed.push({ ...p, px, py });
+        placed.push({ ...p, x, y, px, py });
     });
 
     return placed;
 }
 
-function initPhotoMap(photos) {
+function initPhotoMap(rawPhotos) {
     const stage = document.getElementById("photoMapStage");
     const pinsWrap = document.getElementById("photoMapPins");
     const leaderWrap = document.getElementById("photoMapLeaders");
     const strip = document.getElementById("photoStrip");
     if (!stage || !pinsWrap || !leaderWrap || !strip) return;
 
-    const pinned = Array.isArray(photos)
-        ? photos.filter(
-            (p) =>
-                Number.isFinite(Number(p.lat)) &&
-                Number.isFinite(Number(p.lng))
-        )
-        : [];
+    const normalized = (Array.isArray(rawPhotos) ? rawPhotos : [])
+        .map(normalizePhoto)
+        .filter(Boolean);
+
+    const pinned = normalized.filter(
+        (p) => Number.isFinite(p.lat) && Number.isFinite(p.lng)
+    );
 
     if (!pinned.length) {
         pinsWrap.innerHTML = `<div class="map-missing">No geotagged photos found.</div>`;
@@ -129,59 +191,61 @@ function initPhotoMap(photos) {
     const placed = layoutPins(pinned);
     let activeIndex = -1;
 
-    // leader lines + pins
+    // leader lines: viewBox 0 0 100 100 -> coords are percentages directly
     leaderWrap.innerHTML = placed
-        .map(
-            (p) => `
-        <line
-          class="map-leader"
-          x1="${p.x.toFixed(2)}" y1="${p.y.toFixed(2)}"
-          x2="${p.px.toFixed(2)}" y2="${p.py.toFixed(2)}"
-          vector-effect="non-scaling-stroke"
-        />
-      `
-        )
+        .map((p) => {
+            const moved = Math.abs(p.px - p.x) > 0.6 || Math.abs(p.py - p.y) > 0.6;
+            if (!moved) return "";
+            return `
+              <line
+                class="map-leader"
+                x1="${p.x.toFixed(2)}" y1="${p.y.toFixed(2)}"
+                x2="${p.px.toFixed(2)}" y2="${p.py.toFixed(2)}"
+                vector-effect="non-scaling-stroke"
+              />
+            `;
+        })
         .join("");
 
     pinsWrap.innerHTML = placed
-        .map(
-            (p) => `
-        <button
-          type="button"
-          class="map-pin"
-          data-idx="${p.i}"
-          style="left:${p.px.toFixed(2)}%;top:${p.py.toFixed(2)}%"
-          title="${esc(p.place || "")}"
-        >${esc(p.label)}</button>
-      `
-        )
+        .map((p, k) => {
+            const label = p.place ? p.place.split(",")[0].trim() : `#${k + 1}`;
+            return `
+              <button
+                type="button"
+                class="map-pin"
+                data-idx="${k}"
+                style="left:${p.px.toFixed(2)}%;top:${p.py.toFixed(2)}%"
+                title="${esc(p.place)}"
+              >${esc(label)}</button>
+            `;
+        })
         .join("");
 
-    // the photo strip below — one card per geotagged photo
     strip.innerHTML = placed
         .map(
-            (p) => `
-        <figure class="map-card" data-idx="${p.i}">
-          <img src="${esc(p.src)}" alt="${esc(
+            (p, k) => `
+          <figure class="map-card" data-idx="${k}">
+            <img src="${esc(p.src)}" alt="${esc(
                 p.caption || p.place || "Photo"
             )}" loading="lazy">
-          <figcaption>
-            <b>${esc(p.caption || "")}</b>
-            <small>${esc(p.place || "")}</small>
-          </figcaption>
-        </figure>
-      `
+            <figcaption>
+              <b>${esc(p.caption || p.place || `photo ${k + 1}`)}</b>
+              <small>${esc(p.place || "")}</small>
+            </figcaption>
+          </figure>
+        `
         )
         .join("");
 
-    strip.querySelectorAll("img").forEach((img) => {
+    strip.querySelectorAll("img").forEach((img, k) => {
         img.addEventListener(
             "error",
             () => {
-                const fallback = document.createElement("div");
-                fallback.className = "map-missing";
-                fallback.textContent = "Missing image";
-                img.replaceWith(fallback);
+                const fb = document.createElement("div");
+                fb.className = "map-missing";
+                fb.textContent = `Missing: ${placed[k].src}`;
+                img.replaceWith(fb);
             },
             { once: true }
         );
@@ -304,10 +368,7 @@ function noise(dur, f0, f1, vol = 0.18) {
     s.start();
 }
 
-const SCALE = [
-    523.25, 587.33, 659.25, 783.99,
-    880, 1046.5, 1174.66
-];
+const SCALE = [523.25, 587.33, 659.25, 783.99, 880, 1046.5, 1174.66];
 
 const snd = {
     pop: () => tone("square", rnd(260, 380), rnd(700, 950), 0.08, 0.05),
@@ -455,9 +516,7 @@ let PX = 5;
 
 const bubs = [];
 const food = [];
-
 const ptr = { x: 0, y: 0, in: false };
-
 const GH = 9;
 
 const FISH = [
@@ -623,7 +682,6 @@ document.querySelectorAll(".critter").forEach((c) => {
 
 let last = performance.now();
 let airT = 0;
-
 const q = (v) => Math.round(v / PX) * PX;
 
 function frame(t) {
@@ -644,10 +702,7 @@ function frame(t) {
         const p = food[i];
         p.age += dt;
 
-        if (p.y < floor - 10) {
-            p.y += p.vy * dt;
-        }
-
+        if (p.y < floor - 10) p.y += p.vy * dt;
         p.x += Math.sin(p.age * 3 + i) * 0.2;
 
         if (p.age > 24) {
@@ -677,10 +732,7 @@ function frame(t) {
             f.tx = near.x;
             f.ty = near.y;
             f.wait = 0;
-        } else if (
-            f.wait <= 0 ||
-            Math.hypot(f.tx - f.x, f.ty - f.y) < 24
-        ) {
+        } else if (f.wait <= 0 || Math.hypot(f.tx - f.x, f.ty - f.y) < 24) {
             f.tx = rnd(50, Math.max(51, TW - 50));
             f.ty = rnd(PX * 6, Math.max(PX * 6 + 1, floor - 80));
             f.wait = rnd(3, 7);
@@ -718,9 +770,7 @@ function frame(t) {
             Math.max(PX * 6 + f.h / 2, floor - f.h / 2)
         );
 
-        if (Math.abs(f.vx) > 8) {
-            f.dir = f.vx > 0 ? 1 : -1;
-        }
+        if (Math.abs(f.vx) > 8) f.dir = f.vx > 0 ? 1 : -1;
 
         f.el.style.transform = `
       translate(${q(f.x - f.w / 2)}px, ${q(f.y - f.h / 2)}px)
@@ -827,7 +877,6 @@ function rest() {
 
 function buildThings() {
     THINGS.forEach((d, i) => {
-        // merged page: the shell now opens travel+photos
         const pageId = d.id === "shell" ? "travel" : d.id;
 
         const t = (T[d.id] = { ...d, fx: d.x, fy: d.y, rest: d.y });
@@ -845,9 +894,7 @@ function buildThings() {
       <span class="seen-b">${sp("check", 1)}</span>
     `;
 
-        if (d.heavy) {
-            t.fy = t.rest = restFy(t);
-        }
+        if (d.heavy) t.fy = t.rest = restFy(t);
 
         setPos(t);
         $("things").appendChild(el);
@@ -920,13 +967,8 @@ function buildThings() {
             } catch {}
             el.classList.remove("drag");
 
-            if (!moved) {
-                return pull(pageId, { x: e.clientX, y: e.clientY });
-            }
-
-            if (!inTank(e.clientX, e.clientY)) {
-                return pull(pageId, { x: e.clientX, y: e.clientY });
-            }
+            if (!moved) return pull(pageId, { x: e.clientX, y: e.clientY });
+            if (!inTank(e.clientX, e.clientY)) return pull(pageId, { x: e.clientX, y: e.clientY });
 
             t.fx = clamp(t.fx, 0.07, 0.93);
 
@@ -977,7 +1019,6 @@ const chips = (a) => `
   </ul>
 `;
 
-// WIN: travel (merged) keeps the camera icon / photos.jpg window title
 const WIN = {
     shell: ["tb-aqua", "travel+photos"],
     travel: ["tb-aqua", "travel+photos"],
@@ -1211,10 +1252,7 @@ function initRack() {
 // ============================================================
 
 const VIEWS = {
-    // Merged travel + photos page
     travel: () => `
-    <p class="pg-lede">continuously updating ......</p>
-
     <div class="traits">
       ${D.travel.traits.map((t) => `
         <div class="trait">
@@ -1229,16 +1267,17 @@ const VIEWS = {
 
     <div id="photoMapStage" class="map-stage" tabindex="0" aria-label="Interactive photo map">
       ${renderWorldSvg()}
-      <svg class="map-leaders-svg" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true">
+      <svg class="map-leaders-svg" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
         <g id="photoMapLeaders"></g>
       </svg>
       <div id="photoMapPins" class="map-pins"></div>
     </div>
 
     <div id="photoStrip" class="map-strip" aria-label="Photos"></div>
+
+    <p class="pg-lede">continuously updating ......</p>
   `,
 
-    // Keep shell/camera aliases pointing at travel just in case
     shell: () => VIEWS.travel(),
     camera: () => VIEWS.travel(),
 
@@ -1354,7 +1393,6 @@ const EXTRA = {
 // PAGE NAVIGATION
 // ============================================================
 
-// Canonical page order (shell replaced by merged travel page)
 const ORDER = ["travel", "clapper", "chest", "book", "receipt", "bottle"];
 
 const ALIAS = {
@@ -1371,7 +1409,7 @@ const hashId = () => {
     const m = location.hash.match(/^#\/(\w+)$/);
     if (!m) return null;
     const id = canon(m[1]);
-    return T[id] ? id : null;
+    return T[id] || id === "travel" ? id : null;
 };
 
 const segs = (el, n, on) => {
@@ -1421,7 +1459,6 @@ function showPage(id, at) {
     current = id;
     visited.add(id);
 
-    // For merged travel, hide/return the shell item
     const t = T[id] || T["shell"];
     const m = M[id] || M["shell"];
     const pg = $("page");
@@ -1495,13 +1532,8 @@ function showPage(id, at) {
 
     setCount();
 
-    if (id === "clapper") {
-        initRack();
-    }
-
-    if (id === "travel") {
-        initPhotoMap(D.photos);
-    }
+    if (id === "clapper") initRack();
+    if (id === "travel") initPhotoMap(D.photos);
 
     document.title = `${m.title} · ${D.profile.name}`;
 }
@@ -1576,7 +1608,7 @@ addEventListener("keydown", (e) => {
 
 addEventListener("popstate", () => {
     const id = history.state?.page || hashId();
-    if (id && T[id]) showPage(id);
+    if (id && (T[id] || id === "travel")) showPage(id);
     else hidePage(true);
 });
 
@@ -1939,15 +1971,13 @@ $("form").addEventListener("submit", async (e) => {
             M[m.id] = { ...m };
         });
 
-        // Make sure the merged travel page has metadata even if tank.json
-        // only has "shell" / "camera"
         if (!M.travel) {
             const base = M.shell || M.camera || {
                 id: "travel",
                 label: "travel+photos",
                 kicker: "SNAPSHOTS & PLACES",
                 title: "travel+photos",
-                fact: "continuously updating ......"
+                fact: "places & pictures"
             };
             M.travel = { ...base, id: "travel", label: "travel+photos" };
         }
@@ -1960,9 +1990,7 @@ $("form").addEventListener("submit", async (e) => {
         setCount();
         measure();
 
-        if (hashId()) {
-            showPage(hashId());
-        }
+        if (hashId()) showPage(hashId());
     } catch (error) {
         console.error("Failed to initialize portfolio:", error);
     }
