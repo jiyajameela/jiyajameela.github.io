@@ -1,11 +1,18 @@
+// ============================================================
+// PORTFOLIO SCRIPT — FULL, WITH PHOTO MAP INTEGRATED
+// ============================================================
+
 const $ = (id) => document.getElementById(id);
 
+// FIX: hardened esc() — now also escapes single quotes (needed for
+// title="...", src="...", alt="..." attributes in the photo map)
 const esc = (s = "") =>
-    String(s).replace(/[&<>"]/g, (c) => ({
+    String(s).replace(/[&<>"']/g, (c) => ({
         "&": "&amp;",
         "<": "&lt;",
         ">": "&gt;",
-        '"': "&quot;"
+        '"': "&quot;",
+        "'": "&#39;"
     }[c]));
 
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -23,7 +30,155 @@ const sp = (n, k = 1, cls = "") => SPR.img(nm(n), k, cls);
 
 let D = {};
 
-// ===== SOUND =====
+// ============================================================
+// PHOTO MAP HELPERS  (FIX: added)
+// ============================================================
+
+function latLngToPct(lat, lng) {
+    const safeLat = Number.isFinite(lat) ? lat : 0;
+    const safeLng = Number.isFinite(lng) ? lng : 0;
+    const x = ((safeLng + 180) / 360) * 100;
+    const clampedLat = Math.max(-60, Math.min(75, safeLat));
+    const y = ((75 - clampedLat) / 135) * 100;
+    return { x, y };
+}
+
+function renderWorldSvg() {
+    return `
+      <svg class="map-svg" viewBox="0 0 1000 500" aria-hidden="true">
+        <g class="map-grid">
+          <line x1="0" y1="125" x2="1000" y2="125" />
+          <line x1="0" y1="250" x2="1000" y2="250" />
+          <line x1="0" y1="375" x2="1000" y2="375" />
+          <line x1="250" y1="0" x2="250" y2="500" />
+          <line x1="500" y1="0" x2="500" y2="500" />
+          <line x1="750" y1="0" x2="750" y2="500" />
+        </g>
+        <g class="map-land">
+          <polygon points="90,90 255,75 305,135 265,215 215,245 160,210 110,165" />
+          <polygon points="245,260 325,275 370,350 325,455 280,450 265,355" />
+          <polygon points="455,95 555,85 585,145 535,195 465,185" />
+          <polygon points="455,215 555,215 605,295 565,410 500,415 470,315" />
+          <polygon points="585,105 855,95 905,185 835,275 725,295 635,245 595,180" />
+          <polygon points="785,335 895,335 915,415 815,425" />
+        </g>
+      </svg>
+    `;
+}
+
+// FIX: initPhotoMap reuses D.photos (no second fetch). Listeners are
+// attached fresh each render because the whole #photoMapStage DOM is
+// rebuilt by VIEWS.camera — so no stale-listener or re-bind guards needed.
+function initPhotoMap(photos) {
+    const stage = document.getElementById("photoMapStage");
+    const pinsWrap = document.getElementById("photoMapPins");
+    const popup = document.getElementById("photoMapPopup");
+    if (!stage || !pinsWrap || !popup) return;
+
+    // FIX: drop photos without valid coordinates — they'd all stack at 0,0
+    const pinned = Array.isArray(photos)
+        ? photos.filter(
+            (p) =>
+                Number.isFinite(Number(p.lat)) &&
+                Number.isFinite(Number(p.lng))
+        )
+        : [];
+
+    if (!pinned.length) {
+        pinsWrap.innerHTML = `<div class="map-missing">No geotagged photos found.</div>`;
+        return;
+    }
+
+    let activeIndex = -1;
+
+    pinsWrap.innerHTML = pinned
+        .map((p, i) => {
+            const { x, y } = latLngToPct(Number(p.lat), Number(p.lng));
+            const label = p.place ? p.place.split(",")[0].trim() : `#${i + 1}`;
+            return `
+              <button
+                type="button"
+                class="map-pin"
+                data-idx="${i}"
+                style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%"
+                title="${esc(p.place || "")}"
+              >${esc(label)}</button>
+            `;
+        })
+        .join("");
+
+    function closePhoto() {
+        activeIndex = -1;
+        popup.hidden = true;
+        popup.innerHTML = "";
+        pinsWrap
+            .querySelectorAll(".map-pin")
+            .forEach((b) => b.classList.remove("is-active"));
+    }
+
+    function openPhoto(index) {
+        activeIndex =
+            ((index % pinned.length) + pinned.length) % pinned.length;
+        const p = pinned[activeIndex];
+
+        pinsWrap.querySelectorAll(".map-pin").forEach((btn, i) => {
+            btn.classList.toggle("is-active", i === activeIndex);
+        });
+
+        popup.innerHTML = `
+          <div class="map-popup-top">
+            <span>${activeIndex + 1} / ${pinned.length}</span>
+            <button type="button" class="map-close" aria-label="Close photo">x</button>
+          </div>
+          <img src="${esc(p.src)}" alt="${esc(p.caption || p.place || "Photo")}">
+          <p class="map-cap">${esc(p.caption || "")}</p>
+          <p class="map-place">${esc(p.place || "")}</p>
+          <div class="map-nav">
+            <button type="button" class="btn map-prev">Prev</button>
+            <button type="button" class="btn map-next">Next</button>
+          </div>
+        `;
+
+        const img = popup.querySelector("img");
+        img.addEventListener(
+            "error",
+            () => {
+                const fallback = document.createElement("div");
+                fallback.className = "map-missing";
+                fallback.textContent = `Missing image: ${p.src}`;
+                img.replaceWith(fallback);
+            },
+            { once: true }
+        );
+
+        popup.hidden = false;
+        popup
+            .querySelector(".map-close")
+            .addEventListener("click", closePhoto);
+        popup
+            .querySelector(".map-prev")
+            .addEventListener("click", () => openPhoto(activeIndex - 1));
+        popup
+            .querySelector(".map-next")
+            .addEventListener("click", () => openPhoto(activeIndex + 1));
+    }
+
+    pinsWrap.addEventListener("click", (e) => {
+        const btn = e.target.closest(".map-pin");
+        if (!btn) return;
+        openPhoto(Number(btn.dataset.idx));
+    });
+
+    stage.addEventListener("keydown", (e) => {
+        if (e.key === "Escape" && !popup.hidden) {
+            closePhoto();
+        }
+    });
+}
+
+// ============================================================
+// SOUND
+// ============================================================
 
 let ac;
 let soundOn = true;
@@ -87,58 +242,43 @@ const SCALE = [
 
 const snd = {
     pop: () => tone("square", rnd(260, 380), rnd(700, 950), 0.08, 0.05),
-
     grab: () => tone("sine", 380, 760, 0.1, 0.12),
-
     plip: () => tone("sine", rnd(500, 650), rnd(180, 240), 0.1, 0.12),
-
     splash: () => {
         noise(0.35, 1800, 400);
         tone("sine", 320, 140, 0.15, 0.08);
     },
-
     plop: () => {
         tone("sine", 420, 150, 0.14, 0.14);
         noise(0.12, 900, 300, 0.08);
     },
-
     gulp: () => tone("sine", 320, 140, 0.07, 0.1),
-
     close: () => tone("square", 700, 250, 0.14, 0.05),
-
     crab: () => {
         tone("square", 1500, 900, 0.03, 0.05);
         tone("square", 1500, 900, 0.03, 0.05, 0.07);
     },
-
     jelly: () => {
         tone("sine", 520, 380, 0.25, 0.1);
         tone("sine", 380, 620, 0.25, 0.08, 0.12);
     },
-
     star: () => {
         tone("triangle", 880, 880, 0.25, 0.1);
         tone("triangle", 1320, 1320, 0.3, 0.08, 0.08);
     },
-
-    note: (i) =>
-        tone("triangle", SCALE[i % 7], SCALE[i % 7], 0.45, 0.11),
-
+    note: (i) => tone("triangle", SCALE[i % 7], SCALE[i % 7], 0.45, 0.11),
     tick: (i) => {
         tone("square", SCALE[i % 7] / 2, SCALE[i % 7] / 2, 0.16, 0.05);
         tone("triangle", SCALE[i % 7], SCALE[i % 7], 0.3, 0.07, 0.05);
     },
-
     chime: () =>
         [660, 880, 1100, 1320].forEach((f, i) =>
             tone("triangle", f, f, 0.4, 0.09, i * 0.09)
         )
 };
 
-// FIXED SOUND FUNCTION
 const play = (n, ...args) => {
     if (!soundOn || typeof snd[n] !== "function") return;
-
     try {
         audio().resume?.();
         snd[n](...args);
@@ -147,13 +287,15 @@ const play = (n, ...args) => {
     }
 };
 
-document.addEventListener("pointerdown", (e) => {
-    const s = e.target.closest?.("[data-snd]")?.dataset.snd;
-
-    if (s === "none") return;
-
-    play(snd[s] ? s : "pop");
-}, true);
+document.addEventListener(
+    "pointerdown",
+    (e) => {
+        const s = e.target.closest?.("[data-snd]")?.dataset.snd;
+        if (s === "none") return;
+        play(snd[s] ? s : "pop");
+    },
+    true
+);
 
 const syncSnd = () => {
     $("snd").textContent = "sound: " + (soundOn ? "on" : "off");
@@ -162,17 +304,17 @@ const syncSnd = () => {
 
 $("snd").addEventListener("click", () => {
     soundOn = !soundOn;
-
     try {
         localStorage.setItem("snd", soundOn ? "on" : "off");
     } catch {}
-
     syncSnd();
 });
 
 syncSnd();
 
-// ===== WALLPAPER =====
+// ============================================================
+// WALLPAPER
+// ============================================================
 
 (() => {
     const w = $("wall");
@@ -208,29 +350,29 @@ syncSnd();
 
 SPR.fill();
 
-// ===== DROPLETS =====
+// ============================================================
+// DROPLETS
+// ============================================================
 
 function drip(x, y, k = 1) {
     if (reduce) return;
 
     for (let i = 0; i < k; i++) {
         const d = document.createElement("i");
-
         d.className = "drop";
-
         d.style.cssText = `
       left:${x + rnd(-14, 14)}px;
       top:${y + rnd(0, 10)}px;
       --dx:${rnd(-14, 14)}px
     `;
-
         $("drops").appendChild(d);
-
         setTimeout(() => d.remove(), 900);
     }
 }
 
-// ===== TANK =====
+// ============================================================
+// TANK
+// ============================================================
 
 const tankEl = $("tank");
 const wrap = $("wrap");
@@ -245,11 +387,7 @@ let PX = 5;
 const bubs = [];
 const food = [];
 
-const ptr = {
-    x: 0,
-    y: 0,
-    in: false
-};
+const ptr = { x: 0, y: 0, in: false };
 
 const GH = 9;
 
@@ -267,7 +405,6 @@ FISH.forEach((f) => {
     f.el = document.createElement("div");
     f.el.className = "fish";
     f.el.innerHTML = sp(f.s, f.k);
-
     layer.appendChild(f.el);
 
     f.x = rnd(80, 600);
@@ -281,19 +418,18 @@ FISH.forEach((f) => {
     f.sp = rnd(40, 80);
 });
 
-// ===== GRAVEL AND WEEDS =====
+// ============================================================
+// GRAVEL AND WEEDS
+// ============================================================
 
 (() => {
     const c = document.createElement("canvas");
-
     c.width = 16;
     c.height = GH;
 
     const g = c.getContext("2d");
-
     g.fillStyle = "#E8C38A";
     g.fillRect(0, 0, 16, GH);
-
     g.fillStyle = "#C99A5E";
     g.fillRect(0, 0, 16, 1);
 
@@ -324,30 +460,25 @@ FISH.forEach((f) => {
     ].forEach(([x, k], i) => {
         $("weeds").insertAdjacentHTML(
             "beforeend",
-            `<span class="wd"
-      style="left:${x * 100}%;animation-delay:${-i * 0.7}s">
-      ${sp("weed", k)}
-      </span>`
+            `<span class="wd" style="left:${x * 100}%;animation-delay:${-i * 0.7}s">${sp("weed", k)}</span>`
         );
     });
 })();
 
-// ===== TANK MEASUREMENTS =====
+// ============================================================
+// TANK MEASUREMENTS
+// ============================================================
 
 const measure = () => {
     const r = tankEl.getBoundingClientRect();
-
     TW = r.width;
     TH = r.height;
     dpr = Math.min(2, devicePixelRatio || 1);
-
     PX = clamp(Math.round(TW / 190), 3, 7);
-
     wrap.style.setProperty("--px", PX + "px");
 
     cv.width = TW * dpr;
     cv.height = TH * dpr;
-
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
     FISH.forEach((f) => {
@@ -376,7 +507,6 @@ const bub = (x, y, k = 1, burst = false) => {
 
 tankEl.addEventListener("pointermove", (e) => {
     const r = tankEl.getBoundingClientRect();
-
     ptr.x = e.clientX - r.left;
     ptr.y = e.clientY - r.top;
     ptr.in = true;
@@ -414,16 +544,13 @@ document.querySelectorAll(".critter").forEach((c) => {
         const r = c.getBoundingClientRect();
         const t = tankEl.getBoundingClientRect();
 
-        bub(
-            r.left - t.left + r.width / 2,
-            r.top - t.top,
-            6,
-            true
-        );
+        bub(r.left - t.left + r.width / 2, r.top - t.top, 6, true);
     });
 });
 
-// ===== FISH ANIMATION =====
+// ============================================================
+// FISH ANIMATION
+// ============================================================
 
 let last = performance.now();
 let airT = 0;
@@ -432,7 +559,6 @@ const q = (v) => Math.round(v / PX) * PX;
 
 function frame(t) {
     const dt = Math.min(0.05, (t - last) / 1000);
-
     last = t;
     airT += dt;
 
@@ -447,7 +573,6 @@ function frame(t) {
 
     for (let i = food.length - 1; i >= 0; i--) {
         const p = food[i];
-
         p.age += dt;
 
         if (p.y < floor - 10) {
@@ -463,7 +588,6 @@ function frame(t) {
 
         ctx.fillStyle = "#241B4D";
         ctx.fillRect(q(p.x) - 1, q(p.y) - 1, PX + 2, PX + 2);
-
         ctx.fillStyle = "#FFE14D";
         ctx.fillRect(q(p.x), q(p.y), PX, PX);
     }
@@ -474,7 +598,6 @@ function frame(t) {
 
         for (const p of food) {
             const d = Math.hypot(p.x - f.x, p.y - f.y);
-
             if (d < nd) {
                 nd = d;
                 near = p;
@@ -499,7 +622,6 @@ function frame(t) {
         const dx = f.tx - f.x;
         const dy = f.ty - f.y;
         const d = Math.hypot(dx, dy) || 1;
-
         const s = f.sp * (near ? 2.4 : 1) * (PX / 5);
 
         let wx = (dx / d) * s;
@@ -512,7 +634,6 @@ function frame(t) {
 
             if (pd > 0 && pd < 110) {
                 const k = 170 * (1 - pd / 110);
-
                 wx += (px / pd) * k;
                 wy += (py / pd) * k;
             }
@@ -521,12 +642,7 @@ function frame(t) {
         f.vx += (wx - f.vx) * Math.min(1, dt * 2);
         f.vy += (wy - f.vy) * Math.min(1, dt * 2);
 
-        f.x = clamp(
-            f.x + f.vx * dt,
-            f.w / 2,
-            Math.max(f.w / 2, TW - f.w / 2)
-        );
-
+        f.x = clamp(f.x + f.vx * dt, f.w / 2, Math.max(f.w / 2, TW - f.w / 2));
         f.y = clamp(
             f.y + f.vy * dt,
             PX * 6 + f.h / 2,
@@ -538,21 +654,14 @@ function frame(t) {
         }
 
         f.el.style.transform = `
-      translate(
-        ${q(f.x - f.w / 2)}px,
-        ${q(f.y - f.h / 2)}px
-      )
+      translate(${q(f.x - f.w / 2)}px, ${q(f.y - f.h / 2)}px)
       scaleX(${-f.dir})
     `;
-
         f.el.style.width = f.w + "px";
 
         if (near && nd < 16) {
             const index = food.indexOf(near);
-
-            if (index !== -1) {
-                food.splice(index, 1);
-            }
+            if (index !== -1) food.splice(index, 1);
 
             play("gulp");
             bub(f.x + f.dir * f.w * 0.4, f.y, 3);
@@ -561,7 +670,6 @@ function frame(t) {
 
     for (let i = bubs.length - 1; i >= 0; i--) {
         const b = bubs[i];
-
         b.y += b.vy;
         b.x += b.vx + Math.sin((b.ph += 0.06)) * 0.35;
         b.vx *= 0.97;
@@ -594,18 +702,16 @@ if (!reduce) {
 } else {
     FISH.forEach((f, i) => {
         f.el.style.transform = `
-      translate(
-        ${(i + 1) * TW / 6}px,
-        ${60 + (i % 3) * 70}px
-      )
+      translate(${(i + 1) * TW / 6}px, ${60 + (i % 3) * 70}px)
       scaleX(-1)
     `;
-
         f.el.style.width = f.w + "px";
     });
 }
 
-// ===== THINGS IN THE TANK =====
+// ============================================================
+// THINGS IN THE TANK
+// ============================================================
 
 const THINGS = [
     { id: "shell", x: 0.12, y: 0.82, heavy: true },
@@ -622,7 +728,6 @@ const M = {};
 
 const inTank = (x, y) => {
     const r = wrap.getBoundingClientRect();
-
     return (
         x > r.left + 4 &&
         x < r.right - 4 &&
@@ -641,11 +746,7 @@ const restFy = (t) =>
 
 function rest() {
     Object.values(T).forEach((t) => {
-        if (
-            t.heavy &&
-            !t.el.classList.contains("drag") &&
-            !t.el.hidden
-        ) {
+        if (t.heavy && !t.el.classList.contains("drag") && !t.el.hidden) {
             t.rest = restFy(t);
             t.fy = t.rest;
             setPos(t);
@@ -657,25 +758,13 @@ function rest() {
 
 function buildThings() {
     THINGS.forEach((d, i) => {
-        const t = (T[d.id] = {
-            ...d,
-            fx: d.x,
-            fy: d.y,
-            rest: d.y
-        });
-
+        const t = (T[d.id] = { ...d, fx: d.x, fy: d.y, rest: d.y });
         const m = M[d.id];
-
         const el = (t.el = document.createElement("button"));
 
         el.className = "thing" + (d.float ? " float" : "");
         el.dataset.snd = "grab";
-
-        el.setAttribute(
-            "aria-label",
-            `${m.label}: pull out of the tank`
-        );
-
+        el.setAttribute("aria-label", `${m.label}: pull out of the tank`);
         el.style.setProperty("--d", -i * 0.7 + "s");
 
         el.innerHTML = `
@@ -691,37 +780,22 @@ function buildThings() {
         setPos(t);
         $("things").appendChild(el);
 
-        let sx = 0;
-        let sy = 0;
-        let moved = false;
-        let down = false;
-        let lx = 0;
-        let ly = 0;
-        let out = false;
-        let loop = 0;
-        let dripT = 0;
+        let sx = 0, sy = 0, moved = false, down = false;
+        let lx = 0, ly = 0, out = false, loop = 0, dripT = 0;
 
         const place = (cx, cy) => {
             const r = wrap.getBoundingClientRect();
-
             t.fx = (cx - r.left) / r.width;
             t.fy = (cy - r.top) / r.height;
-
             setPos(t);
 
             const o = !inTank(cx, cy);
-
             if (o !== out) {
                 out = o;
-
                 wrap.classList.toggle("hot", o);
-
                 play(o ? "splash" : "plop");
                 drip(cx, cy, o ? 6 : 0);
-
-                if (!o) {
-                    bub(t.fx * TW, t.fy * TH, 6, true);
-                }
+                if (!o) bub(t.fx * TW, t.fy * TH, 6, true);
             }
 
             if (o && performance.now() - dripT > 90) {
@@ -732,46 +806,31 @@ function buildThings() {
 
         const tick = () => {
             if (!down || !moved) return;
-
-            if (ly > innerHeight - 100) {
-                scrollBy(0, 14);
-            } else if (ly < 120) {
-                scrollBy(0, -14);
-            }
-
+            if (ly > innerHeight - 100) scrollBy(0, 14);
+            else if (ly < 120) scrollBy(0, -14);
             place(lx, ly);
             loop = requestAnimationFrame(tick);
         };
 
         el.addEventListener("pointerdown", (e) => {
             if (e.button > 0) return;
-
             down = true;
             moved = false;
-
             sx = lx = e.clientX;
             sy = ly = e.clientY;
             out = false;
-
             el.setPointerCapture(e.pointerId);
             el.style.transition = "none";
-
             document.body.classList.add("grabbing");
         });
 
         el.addEventListener("pointermove", (e) => {
             if (!down) return;
-
             lx = e.clientX;
             ly = e.clientY;
-
-            if (
-                !moved &&
-                Math.hypot(lx - sx, ly - sy) > 6
-            ) {
+            if (!moved && Math.hypot(lx - sx, ly - sy) > 6) {
                 moved = true;
                 el.classList.add("drag");
-
                 cancelAnimationFrame(loop);
                 loop = requestAnimationFrame(tick);
             }
@@ -779,31 +838,22 @@ function buildThings() {
 
         const up = (e) => {
             if (!down) return;
-
             down = false;
             cancelAnimationFrame(loop);
-
             document.body.classList.remove("grabbing");
             wrap.classList.remove("hot");
 
             try {
                 el.releasePointerCapture(e.pointerId);
             } catch {}
-
             el.classList.remove("drag");
 
             if (!moved) {
-                return pull(d.id, {
-                    x: e.clientX,
-                    y: e.clientY
-                });
+                return pull(d.id, { x: e.clientX, y: e.clientY });
             }
 
             if (!inTank(e.clientX, e.clientY)) {
-                return pull(d.id, {
-                    x: e.clientX,
-                    y: e.clientY
-                });
+                return pull(d.id, { x: e.clientX, y: e.clientY });
             }
 
             t.fx = clamp(t.fx, 0.07, 0.93);
@@ -811,20 +861,14 @@ function buildThings() {
             if (d.float) {
                 t.fy = clamp(t.fy, 0.14, 0.62);
             } else {
-                el.style.transition =
-                    "top 1.2s cubic-bezier(.5,0,.7,.9)";
-
+                el.style.transition = "top 1.2s cubic-bezier(.5,0,.7,.9)";
                 t.fy = t.rest;
                 el.classList.add("settle");
-
-                setTimeout(() => {
-                    el.classList.remove("settle");
-                }, 1000);
+                setTimeout(() => el.classList.remove("settle"), 1000);
             }
 
             setPos(t);
             bub(t.fx * TW, t.fy * TH * 0.8, 4);
-
             setTimeout(() => {
                 el.style.transition = "";
             }, 1300);
@@ -834,14 +878,14 @@ function buildThings() {
         el.addEventListener("pointercancel", up);
 
         el.addEventListener("click", (e) => {
-            if (e.detail === 0) {
-                pull(d.id);
-            }
+            if (e.detail === 0) pull(d.id);
         });
     });
 }
 
-// ===== PAGE HELPERS =====
+// ============================================================
+// PAGE HELPERS
+// ============================================================
 
 const row = (l, r, b) => `
   <div class="row">
@@ -852,9 +896,7 @@ const row = (l, r, b) => `
 `;
 
 const link = (u, t) => `
-  <a href="${esc(u)}" target="_blank" rel="noopener">
-    ${esc(t)}
-  </a>
+  <a href="${esc(u)}" target="_blank" rel="noopener">${esc(t)}</a>
 `;
 
 const chips = (a) => `
@@ -873,9 +915,9 @@ const WIN = {
     bottle: ["tb-aqua", "bottle.msg"]
 };
 
-// ======================================================
-// DVD MOVIE CAROUSEL - FIXED
-// ======================================================
+// ============================================================
+// DVD MOVIE CAROUSEL
+// ============================================================
 
 const DVD = [
     ["--pink", "--violet"],
@@ -886,7 +928,6 @@ const DVD = [
     ["--red", "--orange"]
 ];
 
-// Create each DVD cover
 const dvd = (x, i) => {
     const [c1, c2] = DVD[i % DVD.length];
 
@@ -899,7 +940,6 @@ const dvd = (x, i) => {
       style="--a:var(${c1});--b:var(${c2})"
     >
       <span class="disc" aria-hidden="true"></span>
-
       <span class="case">
         <span class="cover">
           ${
@@ -917,16 +957,13 @@ const dvd = (x, i) => {
   `;
 };
 
-// Initialize rotating movie rack
 function initRack() {
     const rack = document.querySelector(".rack");
     const info = $("reelInfo");
-
     if (!rack || !info) return;
 
     const items = [...rack.querySelectorAll(".dvd")];
     const n = items.length;
-
     if (!n) {
         info.textContent = "No movies added yet.";
         return;
@@ -935,20 +972,13 @@ function initRack() {
     const step = (Math.PI * 2) / n;
     const TAU = Math.PI * 2;
 
-    let rot = 0;
-    let vel = 0;
-    let snap = null;
-    let drag = null;
-    let front = -1;
-    let running = false;
-    let rx = 300;
+    let rot = 0, vel = 0, snap = null, drag = null;
+    let front = -1, running = false, rx = 300;
 
-    const frontIdx = () =>
-        ((Math.round(-rot / step) % n) + n) % n;
+    const frontIdx = () => ((Math.round(-rot / step) % n) + n) % n;
 
     const layout = () => {
         if (!rack.isConnected) return;
-
         rx = Math.max(120, rack.clientWidth * 0.34);
 
         items.forEach((el, i) => {
@@ -958,41 +988,27 @@ function initRack() {
 
             el.style.transform = `
         translateX(-50%)
-        translate(
-          ${Math.sin(t) * rx}px,
-          ${-(1 - z) * 34}px
-        )
+        translate(${Math.sin(t) * rx}px, ${-(1 - z) * 34}px)
         scale(${0.56 + 0.44 * d})
       `;
-
             el.style.zIndex = Math.round(d * 100);
             el.style.filter = `brightness(${0.6 + 0.4 * d})`;
         });
 
         const f = frontIdx();
-
         if (f !== front) {
             front = f;
-
             items.forEach((el, i) => {
                 el.classList.toggle("on", i === f);
                 el.setAttribute("aria-current", String(i === f));
             });
 
             const x = D.movies[f];
-
-            const stars = Math.max(
-                0,
-                Math.min(5, Math.floor(Number(x.stars) || 0))
-            );
+            const stars = Math.max(0, Math.min(5, Math.floor(Number(x.stars) || 0)));
 
             info.innerHTML = `
         <b>${esc(x.title)}</b>
-
-        <span class="meta">
-          ${esc(x.year)} · ${"★".repeat(stars)}
-        </span>
-
+        <span class="meta">${esc(x.year)} · ${"★".repeat(stars)}</span>
         <p>${esc(x.line)}</p>
       `;
         }
@@ -1011,13 +1027,10 @@ function initRack() {
                 snap = null;
             } else {
                 const to = snap ?? Math.round(rot / step) * step;
-
                 rot += (to - rot) * 0.16;
-
                 if (Math.abs(to - rot) < 0.0008) {
                     rot = to;
                     snap = null;
-
                     layout();
                     running = false;
                     return;
@@ -1038,27 +1051,21 @@ function initRack() {
 
     const toFront = (i) => {
         let d = (-i * step - rot) % TAU;
-
         if (d > Math.PI) d -= TAU;
         if (d < -Math.PI) d += TAU;
-
         snap = rot + d;
         vel = 0;
-
         go();
     };
 
     const nudge = (k) => {
         snap = (Math.round(rot / step) + k) * step;
         vel = 0;
-
         go();
     };
 
-    // Drag to rotate
     rack.addEventListener("pointerdown", (e) => {
         if (e.button > 0) return;
-
         drag = {
             x: e.clientX,
             last: e.clientX,
@@ -1066,94 +1073,68 @@ function initRack() {
             item: e.target.closest(".dvd"),
             id: e.pointerId
         };
-
         vel = 0;
         snap = null;
-
         rack.setPointerCapture(e.pointerId);
     });
 
     rack.addEventListener("pointermove", (e) => {
         if (!drag) return;
-
         const dx = e.clientX - drag.last;
         drag.last = e.clientX;
-
-        if (Math.abs(e.clientX - drag.x) > 5) {
-            drag.moved = true;
-        }
-
+        if (Math.abs(e.clientX - drag.x) > 5) drag.moved = true;
         if (drag.moved) {
             rot += dx / rx;
             vel = dx / rx;
-
             go();
         }
     });
 
     const up = () => {
         if (!drag) return;
-
         const d = drag;
         drag = null;
-
-        if (!d.moved && d.item) {
-            toFront(+d.item.dataset.i);
-        } else {
-            go();
-        }
+        if (!d.moved && d.item) toFront(+d.item.dataset.i);
+        else go();
     };
 
     rack.addEventListener("pointerup", up);
     rack.addEventListener("pointercancel", up);
 
-    // Keyboard activation
     rack.addEventListener("click", (e) => {
         const it = e.target.closest(".dvd");
-
-        if (it && e.detail === 0) {
-            toFront(+it.dataset.i);
-        }
+        if (it && e.detail === 0) toFront(+it.dataset.i);
     });
 
-    // Arrow keys
     rack.addEventListener("keydown", (e) => {
         if (e.key === "ArrowRight") {
             nudge(-1);
             e.preventDefault();
         }
-
         if (e.key === "ArrowLeft") {
             nudge(1);
             e.preventDefault();
         }
     });
 
-    // Previous button
-    document.querySelector(".rack-prev")
-        ?.addEventListener("click", () => nudge(1));
-
-    // Next button
-    document.querySelector(".rack-next")
-        ?.addEventListener("click", () => nudge(-1));
+    document.querySelector(".rack-prev")?.addEventListener("click", () => nudge(1));
+    document.querySelector(".rack-next")?.addEventListener("click", () => nudge(-1));
 
     const observer = new ResizeObserver(() => {
         if (!rack.isConnected) {
             observer.disconnect();
             return;
         }
-
         layout();
     });
 
     observer.observe(rack);
-
     layout();
 }
 
-// ======================================================
+// ============================================================
 // PAGE VIEWS
-// ======================================================
+// ============================================================
 
 const VIEWS = {
     shell: () => `
@@ -1166,77 +1147,39 @@ const VIEWS = {
         </div>
       `).join("")}
     </div>
-
     ${chips(D.travel.places)}
   `,
 
-    camera: () => {
-        const R = ["4/5", "1/1", "3/4", "5/4", "4/3", "1/1"];
-
-        return `
-      <div class="photos">
-        ${D.photos.map((f, i) => `
-          <figure
-            class="photo"
-            style="--ph:${(i * 47 + 170) % 360};--r:${R[i % 6]}"
-          >
-            ${
-            f.src
-                ? `<img src="${esc(f.src)}"
-                    alt="${esc(f.caption)}"
-                    loading="lazy">`
-                : ""
-        }
-
-            <figcaption>
-              ${esc(f.caption)} · ${esc(f.place)}
-            </figcaption>
-          </figure>
-        `).join("")}
-      </div>
-    `;
-    },
+    // FIX: camera view now renders the interactive photo map
+    camera: () => `
+    <p class="pg-lede">half of these are just me chasing whatever light was left—click a pin to open it.</p>
+    <div id="photoMapStage" class="map-stage" tabindex="0" aria-label="Interactive photo map">
+      ${renderWorldSvg()}
+      <div id="photoMapPins" class="map-pins"></div>
+      <div id="photoMapPopup" class="map-popup" hidden></div>
+    </div>
+  `,
 
     receipt: () => {
         const ex = D.experience;
-
         return `
       <div class="hang">
         <div class="cord"></div>
-
-        <div class="hk">
-          ${sp("hook", 1)}
-        </div>
-
+        <div class="hk">${sp("hook", 1)}</div>
         <div class="receipt">
           <div class="c">
-            <div class="rico">
-              ${sp("fish", 1)}
-            </div>
-
+            <div class="rico">${sp("fish", 1)}</div>
             <h4>${esc(ex.cafe)}</h4>
             <div>${esc(ex.subtitle)}</div>
-
-            <div class="sealine">
-              ~ ~ &gt;&lt;&gt; ~ ~ ~ &lt;&gt;&lt; ~ ~
-            </div>
+            <div class="sealine">~ ~ &gt;&lt;&gt; ~ ~ ~ &lt;&gt;&lt; ~ ~</div>
           </div>
-
           <hr>
-
-          ${row(
-            esc(ex.table),
-            new Date().toLocaleDateString("en-GB")
-        )}
-
+          ${row(esc(ex.table), new Date().toLocaleDateString("en-GB"))}
           ${row("server", esc(ex.server))}
-
           <hr>
-
           ${ex.items.map((i) => `
             <div class="item">
               ${row(esc(i.role), esc(i.price), true)}
-
               <small>
                 ${esc(i.place)} · ${esc(i.dates)}
                 <br>
@@ -1244,21 +1187,11 @@ const VIEWS = {
               </small>
             </div>
           `).join("")}
-
           <hr>
-
-          <div class="total">
-            ${row("total experience", "2 years", true)}
-          </div>
-
+          <div class="total">${row("total experience", "2 years", true)}</div>
           ${row("tip", esc(ex.tip))}
-
           <hr>
-
-          <div class="c">
-            thank you, come again!
-          </div>
-
+          <div class="c">thank you, come again!</div>
           <div class="barcode"></div>
           <div class="stamp">paid in curiosity</div>
         </div>
@@ -1271,14 +1204,9 @@ const VIEWS = {
       ${D.projects.map((x) => `
         <li>
           ${sp(x.icon || "fish", 1)}
-
           <div>
             ${link(x.url, x.title)}
-
-            <span class="meta">
-              ${esc(x.year)}
-            </span>
-
+            <span class="meta">${esc(x.year)}</span>
             <p>${esc(x.description)}</p>
           </div>
         </li>
@@ -1291,14 +1219,9 @@ const VIEWS = {
       ${D.articles.map((x) => `
         <li>
           ${sp("jelly", 0.6)}
-
           <div>
             ${link(x.url, x.title)}
-
-            <span class="meta">
-              ${esc(x.source)}
-            </span>
-
+            <span class="meta">${esc(x.source)}</span>
             <p>${esc(x.why)}</p>
           </div>
         </li>
@@ -1306,7 +1229,6 @@ const VIEWS = {
     </ul>
   `,
 
-    // FIXED MOVIE VIEW
     clapper: () => `
     <div
       class="rack"
@@ -1315,51 +1237,23 @@ const VIEWS = {
     >
       ${D.movies.map(dvd).join("")}
     </div>
-
     <div class="rack-ctl">
-      <button
-        type="button"
-        class="btn rack-prev"
-        aria-label="previous movie"
-      >
-        &lt;
-      </button>
-
-      <button
-        type="button"
-        class="btn rack-next"
-        aria-label="next movie"
-      >
-        &gt;
-      </button>
+      <button type="button" class="btn rack-prev" aria-label="previous movie">&lt;</button>
+      <button type="button" class="btn rack-next" aria-label="next movie">&gt;</button>
     </div>
-
-    <div
-      class="reel-info"
-      id="reelInfo"
-      aria-live="polite"
-    ></div>
-
-    <p class="reel-hint">
-      drag the rack to spin it
-    </p>
+    <div class="reel-info" id="reelInfo" aria-live="polite"></div>
+    <p class="reel-hint">drag the rack to spin it</p>
   `,
 
     bottle: () => `
-    <p class="pg-lede">
-      the quickest way to reach me:
-    </p>
-
+    <p class="pg-lede">the quickest way to reach me:</p>
     <p class="btns">
       ${D.profile.links
         .map((l) => link(l.url, l.label))
         .map((a) => a.replace("<a ", '<a class="btn" '))
         .join("")}
     </p>
-
-    <a class="btn def btnlink" href="#hi">
-      write a message in a bottle
-    </a>
+    <a class="btn def btnlink" href="#hi">write a message in a bottle</a>
   `
 };
 
@@ -1367,20 +1261,18 @@ const EXTRA = {
     receipt: () =>
         D.experience.blurb
             ? `
-        <p class="pg-blurb">
-          ${esc(D.experience.blurb)}
-        </p>
-
+        <p class="pg-blurb">${esc(D.experience.blurb)}</p>
         ${chips(D.experience.skills)}
       `
             : ""
 };
 
-// ===== PAGE NAVIGATION =====
+// ============================================================
+// PAGE NAVIGATION
+// ============================================================
 
 const ORDER = THINGS.map((t) => t.id);
 const visited = new Set();
-
 let current = null;
 
 const hashId = () => {
@@ -1392,42 +1284,29 @@ const segs = (el, n, on) => {
     if (el.children.length !== n) {
         el.innerHTML = "<i></i>".repeat(n);
     }
-
     [...el.children].forEach((c, i) => {
         c.classList.toggle("on", i < on);
     });
 };
 
 const setCount = () => {
-    $("count").textContent =
-        `opened ${visited.size} of ${THINGS.length}`;
-
+    $("count").textContent = `opened ${visited.size} of ${THINGS.length}`;
     segs($("tsegs"), THINGS.length, visited.size);
 };
 
 function returnThing(id, quiet) {
     const t = T[id];
-
     if (!t) return;
 
     t.fx = rnd(0.15, 0.85);
     t.fy = 0.06;
-
     t.el.style.transition = "none";
-
     setPos(t);
-
     t.el.hidden = false;
-
     void t.el.offsetWidth;
-
     t.fy = t.float ? rnd(0.2, 0.5) : t.rest;
-
-    t.el.style.transition =
-        "top 1.5s cubic-bezier(.35,.6,.5,1)";
-
+    t.el.style.transition = "top 1.5s cubic-bezier(.35,.6,.5,1)";
     setPos(t);
-
     t.el.classList.add("settle");
 
     setTimeout(() => {
@@ -1442,9 +1321,7 @@ function returnThing(id, quiet) {
 }
 
 function showPage(id, at) {
-    if (current && current !== id) {
-        returnThing(current, true);
-    }
+    if (current && current !== id) returnThing(current, true);
 
     current = id;
     visited.add(id);
@@ -1452,11 +1329,7 @@ function showPage(id, at) {
     const t = T[id];
     const m = M[id];
     const pg = $("page");
-
-    const nx = M[
-        ORDER[(ORDER.indexOf(id) + 1) % ORDER.length]
-        ];
-
+    const nx = M[ORDER[(ORDER.indexOf(id) + 1) % ORDER.length]];
     const [tb, file] = WIN[id];
 
     t.el.hidden = true;
@@ -1464,97 +1337,43 @@ function showPage(id, at) {
 
     pg.innerHTML = `
     <div class="win pgwin">
-
       <div class="tb ${tb}">
-        <span class="tb-ic">
-          ${sp(id, 0.5)}
-        </span>
-
-        <span class="tb-t">
-          ${esc(file)}
-        </span>
-
+        <span class="tb-ic">${sp(id, 0.5)}</span>
+        <span class="tb-t">${esc(file)}</span>
         <span class="ctl">
-          <button
-            class="pg-min"
-            aria-label="minimize"
-            data-snd="close"
-          >_</button>
-
-          <button
-            aria-label="maximize"
-            tabindex="-1"
-          >□</button>
-
-          <button
-            class="x pg-back"
-            aria-label="close and put back in the tank"
-            data-snd="close"
-          >×</button>
+          <button class="pg-min" aria-label="minimize" data-snd="close">_</button>
+          <button aria-label="maximize" tabindex="-1">□</button>
+          <button class="x pg-back" aria-label="close and put back in the tank" data-snd="close">×</button>
         </span>
       </div>
-
       <div class="pgbody">
-
         <aside class="pg-left">
-          <span class="pg-ic" style="--px:9px">
-            ${sp(id, 1)}
-          </span>
-
-          <span class="pg-kick">
-            ${esc(m.kicker)}
-          </span>
-
+          <span class="pg-ic" style="--px:9px">${sp(id, 1)}</span>
+          <span class="pg-kick">${esc(m.kicker)}</span>
           <h1>${esc(m.title)}</h1>
-
-          <p class="pg-fact">
-            ${esc(m.fact)}
-          </p>
-
+          <p class="pg-fact">${esc(m.fact)}</p>
           ${(EXTRA[id] || (() => ""))()}
-
           <div class="pg-btns">
-            <button
-              class="btn pg-back"
-              data-snd="close"
-            >
-              &lt; back to the tank
-            </button>
-
-            <button
-              class="btn def pg-next"
-              data-id="${nx.id}"
-              data-snd="grab"
-            >
+            <button class="btn pg-back" data-snd="close">&lt; back to the tank</button>
+            <button class="btn def pg-next" data-id="${nx.id}" data-snd="grab">
               next: ${esc(nx.label)} &gt;
             </button>
           </div>
         </aside>
-
         <section class="pg-right">
           ${(VIEWS[id] || (() => ""))()}
         </section>
-
       </div>
-
       <div class="status">
-        <span>
-          ${visited.size} of ${THINGS.length} opened
-        </span>
-
+        <span>${visited.size} of ${THINGS.length} opened</span>
         <span class="sp"></span>
-
-        <span class="hide-s">
-          esc to close
-        </span>
+        <span class="hide-s">esc to close</span>
       </div>
-
     </div>
   `;
 
     const r = at || (() => {
         const b = t.el.getBoundingClientRect();
-
         return {
             x: b.left + b.width / 2,
             y: b.top + b.height / 2
@@ -1566,9 +1385,7 @@ function showPage(id, at) {
 
     pg.hidden = false;
     pg.scrollTop = 0;
-
     document.body.classList.add("paged");
-
     pg.classList.remove("in");
     void pg.offsetWidth;
     pg.classList.add("in");
@@ -1580,38 +1397,29 @@ function showPage(id, at) {
         initRack();
     }
 
+    // FIX: initialize photo map when photos page opens
+    if (id === "camera") {
+        initPhotoMap(D.photos);
+    }
+
     document.title = `${m.title} · ${D.profile.name}`;
 }
 
 function hidePage(back) {
     if (!current) return;
-
     const id = current;
     current = null;
-
     $("page").hidden = true;
-
     document.body.classList.remove("paged");
     document.title = D.profile.name;
-
     returnThing(id, !back);
 }
 
 function pull(id, at) {
     if (current === id) return;
-
     play("splash");
-
-    if (at) {
-        drip(at.x, at.y, 8);
-    }
-
-    history.pushState(
-        { page: id },
-        "",
-        "#/" + id
-    );
-
+    if (at) drip(at.x, at.y, 8);
+    history.pushState({ page: id }, "", "#/" + id);
     showPage(id, at);
 }
 
@@ -1619,12 +1427,7 @@ function closePage() {
     if (history.state?.page) {
         history.back();
     } else {
-        history.replaceState(
-            null,
-            "",
-            location.pathname + location.search
-        );
-
+        history.replaceState(null, "", location.pathname + location.search);
         hidePage(true);
     }
 }
@@ -1634,12 +1437,7 @@ $("page").addEventListener("click", (e) => {
     const nx = e.target.closest(".pg-next");
 
     if (nx) {
-        history.replaceState(
-            { page: nx.dataset.id },
-            "",
-            "#/" + nx.dataset.id
-        );
-
+        history.replaceState({ page: nx.dataset.id }, "", "#/" + nx.dataset.id);
         showPage(nx.dataset.id);
         return;
     }
@@ -1655,12 +1453,7 @@ $("page").addEventListener("click", (e) => {
     }
 
     if (a) {
-        history.replaceState(
-            null,
-            "",
-            location.pathname + location.search
-        );
-
+        history.replaceState(null, "", location.pathname + location.search);
         hidePage(true);
     }
 });
@@ -1668,45 +1461,32 @@ $("page").addEventListener("click", (e) => {
 document.querySelectorAll(".menubar,.taskbar").forEach((n) => {
     n.addEventListener("click", (e) => {
         if (current && e.target.closest("a[href^='#']")) {
-            history.replaceState(
-                null,
-                "",
-                location.pathname + location.search
-            );
-
+            history.replaceState(null, "", location.pathname + location.search);
             hidePage(true);
         }
     });
 });
 
 addEventListener("keydown", (e) => {
-    if (e.key === "Escape" && current) {
-        closePage();
-    }
+    if (e.key === "Escape" && current) closePage();
 });
 
 addEventListener("popstate", () => {
     const id = history.state?.page || hashId();
-
-    if (id && T[id]) {
-        showPage(id);
-    } else {
-        hidePage(true);
-    }
+    if (id && T[id]) showPage(id);
+    else hidePage(true);
 });
 
-// ===== DESKTOP ICONS =====
+// ============================================================
+// DESKTOP ICONS
+// ============================================================
 
 document.querySelectorAll(".dicon").forEach((b) => {
     b.addEventListener("click", (e) => {
-        document.querySelectorAll(".dicon.sel").forEach((x) => {
-            x.classList.remove("sel");
-        });
-
+        document.querySelectorAll(".dicon.sel").forEach((x) => x.classList.remove("sel"));
         b.classList.add("sel");
 
         const g = b.dataset.go;
-
         if (g === "tank") {
             $("tank-sec").scrollIntoView({
                 behavior: reduce ? "auto" : "smooth"
@@ -1720,7 +1500,9 @@ document.querySelectorAll(".dicon").forEach((b) => {
     });
 });
 
-// ===== CUSTOM FISHING HOOK CURSOR =====
+// ============================================================
+// CUSTOM FISHING HOOK CURSOR
+// ============================================================
 
 const HK = 3;
 const HSX = 5;
@@ -1740,15 +1522,10 @@ if (!reduce && matchMedia("(hover:hover)").matches) {
     --px:${HK}px;
     transform-origin:${EYE[0]}px ${EYE[1]}px
   `;
-
     hook.innerHTML = sp("hook", 1);
 
     let bs = [];
-    let mx = -200;
-    let my = -200;
-    let px = -200;
-    let ang = 0;
-    let seen = false;
+    let mx = -200, my = -200, px = -200, ang = 0, seen = false;
 
     const size = () => {
         lc.width = innerWidth;
@@ -1759,19 +1536,12 @@ if (!reduce && matchMedia("(hover:hover)").matches) {
     size();
     addEventListener("resize", size);
 
-    const COL = [
-        "#FF4FA3",
-        "#FFE14D",
-        "#fff",
-        "#3FD0E8",
-        "#C8FF3D"
-    ];
+    const COL = ["#FF4FA3", "#FFE14D", "#fff", "#3FD0E8", "#C8FF3D"];
 
     burst = (x, y, k = 12) => {
         for (let i = 0; i < k; i++) {
             bs.push({
-                x,
-                y,
+                x, y,
                 s: [4, 6, 8][i % 3],
                 vx: rnd(-3, 3),
                 vy: -rnd(1, 4),
@@ -1782,11 +1552,7 @@ if (!reduce && matchMedia("(hover:hover)").matches) {
     };
 
     addEventListener("pointermove", (e) => {
-        if (
-            e.pointerType !== "mouse" ||
-            (!e.clientX && !e.clientY)
-        ) return;
-
+        if (e.pointerType !== "mouse" || (!e.clientX && !e.clientY)) return;
         mx = e.clientX;
         my = e.clientY;
         seen = true;
@@ -1800,10 +1566,7 @@ if (!reduce && matchMedia("(hover:hover)").matches) {
         hook.classList.remove("tug");
         void hook.getBoundingClientRect();
         hook.classList.add("tug");
-
-        if (!e.target.closest?.("#wrap")) {
-            burst(e.clientX, e.clientY, 10);
-        }
+        if (!e.target.closest?.("#wrap")) burst(e.clientX, e.clientY, 10);
     });
 
     (function loop() {
@@ -1817,70 +1580,39 @@ if (!reduce && matchMedia("(hover:hover)").matches) {
 
             c2.globalAlpha = Math.max(0, b.life);
             c2.fillStyle = "#241B4D";
-
-            c2.fillRect(
-                Math.round(b.x) - 1,
-                Math.round(b.y) - 1,
-                b.s + 2,
-                b.s + 2
-            );
-
+            c2.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 1, b.s + 2, b.s + 2);
             c2.fillStyle = b.c;
-
-            c2.fillRect(
-                Math.round(b.x),
-                Math.round(b.y),
-                b.s,
-                b.s
-            );
+            c2.fillRect(Math.round(b.x), Math.round(b.y), b.s, b.s);
         }
 
         c2.globalAlpha = 1;
-
         bs = bs.filter((b) => b.life > 0);
 
         if (seen) {
-            ang += (
-                clamp((mx - px) * 1.4, -30, 30) - ang
-            ) * 0.14;
-
+            ang += (clamp((mx - px) * 1.4, -30, 30) - ang) * 0.14;
             px = mx;
 
             const hx = mx - HSX * HK;
             const hy = my - HSY * HK;
-
             const ex = hx + EYE[0];
             const ey = hy + EYE[1];
-
             const sx = ex + ang * 0.8;
 
             c2.lineCap = "butt";
-
             c2.beginPath();
             c2.moveTo(Math.round(sx), -4);
-
-            c2.quadraticCurveTo(
-                Math.round(ex + ang * 0.3),
-                ey * 0.5,
-                Math.round(ex),
-                ey
-            );
+            c2.quadraticCurveTo(Math.round(ex + ang * 0.3), ey * 0.5, Math.round(ex), ey);
 
             c2.lineWidth = 7;
             c2.strokeStyle = "rgba(255,255,255,.85)";
             c2.stroke();
-
             c2.lineWidth = 3;
             c2.strokeStyle = "#241B4D";
             c2.stroke();
 
             hook.style.opacity = 1;
-
             hook.style.transform = `
-        translate(
-          ${Math.round(hx)}px,
-          ${Math.round(hy)}px
-        )
+        translate(${Math.round(hx)}px, ${Math.round(hy)}px)
         rotate(${(ang * 0.4).toFixed(1)}deg)
       `;
         } else {
@@ -1891,47 +1623,34 @@ if (!reduce && matchMedia("(hover:hover)").matches) {
     })();
 }
 
-// ===== HERO =====
+// ============================================================
+// HERO
+// ============================================================
 
 function buildHero(p) {
     document.title = p.name;
-
     $("mb-name").textContent = p.name.toLowerCase();
     $("foot-name").textContent = p.name;
 
     const nameEl = $("name");
-
     nameEl.setAttribute("aria-label", p.name);
-
     nameEl.innerHTML = p.name
         .toUpperCase()
         .split(/\s+/)
-        .map((w) => `
-      <span class="w" aria-hidden="true">
-        ${esc(w)}
-      </span>
-    `)
+        .map((w) => `<span class="w" aria-hidden="true">${esc(w)}</span>`)
         .join("");
 
     $("tagline").textContent = p.tagline;
     $("bio").textContent = p.bio;
 
     $("links").innerHTML = p.links.map((l) => `
-    <a
-      class="btn"
-      href="${esc(l.url)}"
-      target="_blank"
-      rel="noopener"
-    >
-      ${esc(l.label)}
-    </a>
+    <a class="btn" href="${esc(l.url)}" target="_blank" rel="noopener">${esc(l.label)}</a>
   `).join("");
 
     const tz = p.timezone || undefined;
 
     const tick = () => {
         const now = new Date();
-
         let t;
         let gmt = "";
 
@@ -1956,21 +1675,18 @@ function buildHero(p) {
             });
         }
 
-        $("clock").textContent =
-            `${p.city || "here"} • ${gmt ? gmt + " • " : ""}${t}`;
-
-        $("foot-time").textContent =
-            `${p.city || "here"} ${t}`;
-
-        $("loc").textContent =
-            `${p.city || "somewhere"} ${gmt} ${t}`;
+        $("clock").textContent = `${p.city || "here"} • ${gmt ? gmt + " • " : ""}${t}`;
+        $("foot-time").textContent = `${p.city || "here"} ${t}`;
+        $("loc").textContent = `${p.city || "somewhere"} ${gmt} ${t}`;
     };
 
     tick();
     setInterval(tick, 20000);
 }
 
-// ===== CHECKLIST =====
+// ============================================================
+// CHECKLIST
+// ============================================================
 
 function buildChecks(L) {
     $("look-title").textContent = L.title;
@@ -1980,11 +1696,7 @@ function buildChecks(L) {
     <li>
       <label class="check" data-snd="none">
         <input type="checkbox" data-i="${i}">
-
-        <span class="box">
-          ${sp("check", 1)}
-        </span>
-
+        <span class="box">${sp("check", 1)}</span>
         <span class="txt">
           <b>${esc(x.text)}</b>
           <small>${esc(x.sub)}</small>
@@ -1997,39 +1709,21 @@ function buildChecks(L) {
     cta.textContent = L.cta;
 
     const upd = (last) => {
-        const boxes = [
-            ...document.querySelectorAll("#checks input")
-        ];
-
+        const boxes = [...document.querySelectorAll("#checks input")];
         const n = boxes.filter((b) => b.checked).length;
         const all = boxes.length > 0 && n === boxes.length;
 
-        $("tickcount").textContent =
-            `${n} / ${boxes.length} ticked`;
-
-        segs(
-            $("lsegs"),
-            16,
-            boxes.length
-                ? Math.round((n / boxes.length) * 16)
-                : 0
-        );
+        $("tickcount").textContent = `${n} / ${boxes.length} ticked`;
+        segs($("lsegs"), 16, boxes.length ? Math.round((n / boxes.length) * 16) : 0);
 
         const was = cta.classList.contains("match");
-
         cta.classList.toggle("match", all);
         cta.textContent = all ? L.ctaDone : L.cta;
 
         if (all && !was) {
             play("chime");
-
             const r = cta.getBoundingClientRect();
-
-            burst(
-                r.left + r.width / 2,
-                r.top,
-                26
-            );
+            burst(r.left + r.width / 2, r.top, 26);
         } else if (last?.checked) {
             play("tick", n - 1);
         } else if (last) {
@@ -2037,53 +1731,41 @@ function buildChecks(L) {
         }
     };
 
-    $("checks").addEventListener("change", (e) => {
-        upd(e.target);
-    });
-
+    $("checks").addEventListener("change", (e) => upd(e.target));
     upd();
 }
 
-// ===== DOCK =====
+// ============================================================
+// DOCK
+// ============================================================
 
 function buildDock(W) {
     W.forEach((w, i) => {
         const b = document.createElement("button");
-
         b.className = "dk";
         b.dataset.snd = "none";
-
         b.setAttribute("aria-label", w.word);
-
-        b.innerHTML = `
-      ${sp(w.icon, 1)}
-      <span class="tip">${esc(w.word)}</span>
-    `;
+        b.innerHTML = `${sp(w.icon, 1)}<span class="tip">${esc(w.word)}</span>`;
 
         let to;
-
         b.addEventListener("click", () => {
             document.querySelectorAll(".dk.on").forEach((x) => {
-                if (x !== b) {
-                    x.classList.remove("on");
-                }
+                if (x !== b) x.classList.remove("on");
             });
-
             b.classList.add("on");
             play("note", i);
 
             clearTimeout(to);
-
-            to = setTimeout(() => {
-                b.classList.remove("on");
-            }, 1800);
+            to = setTimeout(() => b.classList.remove("on"), 1800);
         });
 
         $("dock").appendChild(b);
     });
 }
 
-// ===== WARNING WINDOW =====
+// ============================================================
+// WARNING WINDOW
+// ============================================================
 
 $("warn-ok").addEventListener("click", () => {
     play("chime");
@@ -2092,39 +1774,33 @@ $("warn-ok").addEventListener("click", () => {
 
 $("warn-no").addEventListener("click", () => {
     const w = $("warn");
-
     w.classList.remove("shake");
     void w.offsetWidth;
     w.classList.add("shake");
 });
 
-// ===== CONTACT FORM - FORMSPREE =====
+// ============================================================
+// CONTACT FORM
+// ============================================================
 
 $("form").addEventListener("submit", async (e) => {
     e.preventDefault();
 
-    const data = Object.fromEntries(
-        new FormData(e.target)
-    );
-
+    const data = Object.fromEntries(new FormData(e.target));
     const status = $("status");
     status.textContent = "launching bottle...";
 
     try {
-        const res = await fetch(
-            "https://formspree.io/f/maejkjyy",
-            {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    Accept: "application/json"
-                },
-                body: JSON.stringify(data)
-            }
-        );
+        const res = await fetch("https://formspree.io/f/maejkjyy", {
+            method: "POST",
+            headers: {
+                "Content-Type": "application/json",
+                Accept: "application/json"
+            },
+            body: JSON.stringify(data)
+        });
 
         const d = await res.json().catch(() => ({}));
-
         status.textContent = res.ok
             ? "bottle launched. thank you!"
             : (d.error || "could not send");
@@ -2139,27 +1815,19 @@ $("form").addEventListener("submit", async (e) => {
     }
 });
 
-// ===== LOAD ALL DATA =====
+// ============================================================
+// LOAD ALL DATA
+// ============================================================
 
 (async () => {
     const names = [
-        "profile",
-        "travel",
-        "photos",
-        "experience",
-        "projects",
-        "articles",
-        "movies",
-        "tank",
-        "words",
-        "looking"
+        "profile", "travel", "photos", "experience",
+        "projects", "articles", "movies", "tank",
+        "words", "looking"
     ];
 
     try {
-        const all = await Promise.all(
-            names.map(get)
-        );
-
+        const all = await Promise.all(names.map(get));
         names.forEach((k, i) => {
             D[k] = all[i];
         });

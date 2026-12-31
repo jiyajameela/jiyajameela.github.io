@@ -309,3 +309,122 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
 .hook{position:fixed;left:0;top:0;z-index:91;pointer-events:none;opacity:0;will-change:transform}
 .hook.tug img{animation:tug .25s steps(4)}
 @keyframes tug{50%{transform:translateY(6px)}}
+
+/* ============================================================
+   PHOTO MAP
+   ============================================================ */
+
+.map-stage {
+    position: relative;
+    aspect-ratio: 2 / 1;
+    background: #0d1b3a;
+    border: 2px solid var(--ink, #241B4D);
+    border-radius: 6px;
+    overflow: hidden;
+    outline: none;
+}
+.map-stage:focus-visible {
+    box-shadow: 0 0 0 3px var(--aqua, #3FD0E8);
+}
+
+.map-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+}
+.map-grid line {
+    stroke: rgba(255, 255, 255, .12);
+    stroke-width: 1;
+}
+.map-land polygon {
+    fill: #2c4a7a;
+    stroke: #3d5f96;
+    stroke-width: 1;
+}
+
+.map-pins {
+    position: absolute;
+    inset: 0;
+}
+.map-pin {
+    position: absolute;
+    transform: translate(-50%, -50%);
+    padding: 2px 6px;
+    font-size: 11px;
+    line-height: 1.4;
+    background: var(--pink, #FF4FA3);
+    color: #fff;
+    border: 2px solid #fff;
+    border-radius: 999px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: transform .12s, background .12s;
+}
+.map-pin:hover {
+    transform: translate(-50%, -50%) scale(1.08);
+}
+.map-pin.is-active {
+    background: var(--sun, #FFE14D);
+    color: #241B4D;
+    z-index: 2;
+}
+
+.map-popup {
+    position: absolute;
+    right: 8px;
+    bottom: 8px;
+    width: min(260px, 60%);
+    max-height: 90%;
+    overflow: auto;
+    background: #fff;
+    border: 2px solid var(--ink, #241B4D);
+    border-radius: 6px;
+    padding: 8px;
+    z-index: 5;
+    box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
+}
+.map-popup img {
+    width: 100%;
+    display: block;
+    border-radius: 3px;
+    margin: 6px 0;
+}
+.map-popup-top {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+}
+.map-close {
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    font-weight: bold;
+    font-size: 14px;
+    line-height: 1;
+}
+.map-cap {
+    font-size: 12px;
+    margin: 4px 0;
+}
+.map-place {
+    font-size: 11px;
+    opacity: .7;
+    margin: 0 0 4px;
+}
+.map-nav {
+    display: flex;
+    gap: 6px;
+    margin-top: 6px;
+}
+.map-nav .btn {
+    flex: 1;
+    font-size: 11px;
+    padding: 4px 8px;
+}
+.map-missing {
+    padding: 8px;
+    font-size: 12px;
+    color: #a00;
+}
