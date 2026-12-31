@@ -311,7 +311,7 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
 @keyframes tug{50%{transform:translateY(6px)}}
 
 /* ============================================================
-   PHOTO MAP
+   PHOTO MAP (merged travel+photos)
    ============================================================ */
 
 .map-stage {
@@ -322,6 +322,7 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
     border-radius: 6px;
     overflow: hidden;
     outline: none;
+    margin-top: 12px;
 }
 .map-stage:focus-visible {
     box-shadow: 0 0 0 3px var(--aqua, #3FD0E8);
@@ -343,9 +344,26 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
     stroke-width: 1;
 }
 
+/* leader lines: under the pins */
+.map-leaders-svg {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 1;
+}
+.map-leader {
+    stroke: rgba(255, 255, 255, .55);
+    stroke-width: 1.5;
+    stroke-dasharray: 3 3;
+}
+
+/* pins */
 .map-pins {
     position: absolute;
     inset: 0;
+    z-index: 2;
 }
 .map-pin {
     position: absolute;
@@ -360,69 +378,65 @@ form label{display:block;font-family:var(--f-d);font-weight:500;font-size:18px;m
     cursor: pointer;
     white-space: nowrap;
     transition: transform .12s, background .12s;
+    z-index: 1;
 }
-.map-pin:hover {
-    transform: translate(-50%, -50%) scale(1.08);
+.map-pin:hover,
+.map-pin:focus-visible {
+    transform: translate(-50%, -50%) scale(1.1);
+    z-index: 10;
 }
 .map-pin.is-active {
     background: var(--sun, #FFE14D);
     color: #241B4D;
-    z-index: 2;
+    z-index: 20;
 }
 
-.map-popup {
-    position: absolute;
-    right: 8px;
-    bottom: 8px;
-    width: min(260px, 60%);
-    max-height: 90%;
-    overflow: auto;
-    background: #fff;
+/* photo strip below the map */
+.map-strip {
+    display: flex;
+    gap: 12px;
+    overflow-x: auto;
+    padding: 12px 2px 6px;
+    scroll-snap-type: x mandatory;
+}
+.map-card {
+    flex: 0 0 auto;
+    width: 180px;
+    margin: 0;
     border: 2px solid var(--ink, #241B4D);
     border-radius: 6px;
-    padding: 8px;
-    z-index: 5;
-    box-shadow: 0 6px 20px rgba(0, 0, 0, .3);
-}
-.map-popup img {
-    width: 100%;
-    display: block;
-    border-radius: 3px;
-    margin: 6px 0;
-}
-.map-popup-top {
-    display: flex;
-    justify-content: space-between;
-    align-items: center;
-    font-size: 11px;
-}
-.map-close {
-    border: 0;
-    background: transparent;
+    background: #fff;
+    overflow: hidden;
+    scroll-snap-align: center;
     cursor: pointer;
-    font-weight: bold;
-    font-size: 14px;
-    line-height: 1;
+    transition: transform .12s, box-shadow .12s;
 }
-.map-cap {
+.map-card img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 4 / 3;
+    object-fit: cover;
+    background: #0d1b3a;
+}
+.map-card figcaption {
+    padding: 6px 8px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+.map-card figcaption b {
     font-size: 12px;
-    margin: 4px 0;
 }
-.map-place {
+.map-card figcaption small {
     font-size: 11px;
     opacity: .7;
-    margin: 0 0 4px;
 }
-.map-nav {
-    display: flex;
-    gap: 6px;
-    margin-top: 6px;
+.map-card.is-active {
+    transform: translateY(-3px);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, .25);
+    border-color: var(--sun, #FFE14D);
 }
-.map-nav .btn {
-    flex: 1;
-    font-size: 11px;
-    padding: 4px 8px;
-}
+
 .map-missing {
     padding: 8px;
     font-size: 12px;

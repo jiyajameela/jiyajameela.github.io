@@ -1,11 +1,9 @@
 // ============================================================
-// PORTFOLIO SCRIPT — FULL, WITH PHOTO MAP INTEGRATED
+// PORTFOLIO SCRIPT — FULL, PHOTO MAP + TRAVEL MERGED
 // ============================================================
 
 const $ = (id) => document.getElementById(id);
 
-// FIX: hardened esc() — now also escapes single quotes (needed for
-// title="...", src="...", alt="..." attributes in the photo map)
 const esc = (s = "") =>
     String(s).replace(/[&<>"']/g, (c) => ({
         "&": "&amp;",
@@ -31,7 +29,7 @@ const sp = (n, k = 1, cls = "") => SPR.img(nm(n), k, cls);
 let D = {};
 
 // ============================================================
-// PHOTO MAP HELPERS  (FIX: added)
+// PHOTO MAP HELPERS
 // ============================================================
 
 function latLngToPct(lat, lng) {
@@ -66,16 +64,54 @@ function renderWorldSvg() {
     `;
 }
 
-// FIX: initPhotoMap reuses D.photos (no second fetch). Listeners are
-// attached fresh each render because the whole #photoMapStage DOM is
-// rebuilt by VIEWS.camera — so no stale-listener or re-bind guards needed.
+// Collision-free pin placement: nudge clustered pins apart, draw a
+// leader line from the true lat/lng to the nudged pin, and keep
+// everything within the map bounds.
+function layoutPins(pinned) {
+    const placed = [];
+    const MARGIN_X = 6.5; // % — room for the pill's half-width
+    const MARGIN_Y = 5.5;
+
+    const raw = pinned.map((p, i) => {
+        const { x, y } = latLngToPct(Number(p.lat), Number(p.lng));
+        const label = p.place ? p.place.split(",")[0].trim() : `#${i + 1}`;
+        return { i, x, y, label };
+    });
+
+    raw.forEach((p) => {
+        let px = clamp(p.x, MARGIN_X, 100 - MARGIN_X);
+        let py = clamp(p.y, MARGIN_Y, 100 - MARGIN_Y);
+
+        // push away from any already-placed pin until clear
+        for (let guard = 0; guard < 40; guard++) {
+            const hit = placed.find(
+                (q) =>
+                    Math.abs(q.px - px) < 12 &&
+                    Math.abs(q.py - py) < 7
+            );
+            if (!hit) break;
+            const dx = px - hit.px || (guard % 2 ? 1 : -1);
+            const dy = py - hit.py || 1;
+            const d = Math.hypot(dx, dy) || 1;
+            px += (dx / d) * 3.2;
+            py += (dy / d) * 2.4;
+            px = clamp(px, MARGIN_X, 100 - MARGIN_X);
+            py = clamp(py, MARGIN_Y, 100 - MARGIN_Y);
+        }
+
+        placed.push({ ...p, px, py });
+    });
+
+    return placed;
+}
+
 function initPhotoMap(photos) {
     const stage = document.getElementById("photoMapStage");
     const pinsWrap = document.getElementById("photoMapPins");
-    const popup = document.getElementById("photoMapPopup");
-    if (!stage || !pinsWrap || !popup) return;
+    const leaderWrap = document.getElementById("photoMapLeaders");
+    const strip = document.getElementById("photoStrip");
+    if (!stage || !pinsWrap || !leaderWrap || !strip) return;
 
-    // FIX: drop photos without valid coordinates — they'd all stack at 0,0
     const pinned = Array.isArray(photos)
         ? photos.filter(
             (p) =>
@@ -86,92 +122,125 @@ function initPhotoMap(photos) {
 
     if (!pinned.length) {
         pinsWrap.innerHTML = `<div class="map-missing">No geotagged photos found.</div>`;
+        strip.innerHTML = "";
         return;
     }
 
+    const placed = layoutPins(pinned);
     let activeIndex = -1;
 
-    pinsWrap.innerHTML = pinned
-        .map((p, i) => {
-            const { x, y } = latLngToPct(Number(p.lat), Number(p.lng));
-            const label = p.place ? p.place.split(",")[0].trim() : `#${i + 1}`;
-            return `
-              <button
-                type="button"
-                class="map-pin"
-                data-idx="${i}"
-                style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%"
-                title="${esc(p.place || "")}"
-              >${esc(label)}</button>
-            `;
-        })
+    // leader lines + pins
+    leaderWrap.innerHTML = placed
+        .map(
+            (p) => `
+        <line
+          class="map-leader"
+          x1="${p.x.toFixed(2)}" y1="${p.y.toFixed(2)}"
+          x2="${p.px.toFixed(2)}" y2="${p.py.toFixed(2)}"
+          vector-effect="non-scaling-stroke"
+        />
+      `
+        )
         .join("");
 
-    function closePhoto() {
-        activeIndex = -1;
-        popup.hidden = true;
-        popup.innerHTML = "";
-        pinsWrap
-            .querySelectorAll(".map-pin")
-            .forEach((b) => b.classList.remove("is-active"));
-    }
+    pinsWrap.innerHTML = placed
+        .map(
+            (p) => `
+        <button
+          type="button"
+          class="map-pin"
+          data-idx="${p.i}"
+          style="left:${p.px.toFixed(2)}%;top:${p.py.toFixed(2)}%"
+          title="${esc(p.place || "")}"
+        >${esc(p.label)}</button>
+      `
+        )
+        .join("");
 
-    function openPhoto(index) {
-        activeIndex =
-            ((index % pinned.length) + pinned.length) % pinned.length;
-        const p = pinned[activeIndex];
+    // the photo strip below — one card per geotagged photo
+    strip.innerHTML = placed
+        .map(
+            (p) => `
+        <figure class="map-card" data-idx="${p.i}">
+          <img src="${esc(p.src)}" alt="${esc(
+                p.caption || p.place || "Photo"
+            )}" loading="lazy">
+          <figcaption>
+            <b>${esc(p.caption || "")}</b>
+            <small>${esc(p.place || "")}</small>
+          </figcaption>
+        </figure>
+      `
+        )
+        .join("");
 
-        pinsWrap.querySelectorAll(".map-pin").forEach((btn, i) => {
-            btn.classList.toggle("is-active", i === activeIndex);
-        });
-
-        popup.innerHTML = `
-          <div class="map-popup-top">
-            <span>${activeIndex + 1} / ${pinned.length}</span>
-            <button type="button" class="map-close" aria-label="Close photo">x</button>
-          </div>
-          <img src="${esc(p.src)}" alt="${esc(p.caption || p.place || "Photo")}">
-          <p class="map-cap">${esc(p.caption || "")}</p>
-          <p class="map-place">${esc(p.place || "")}</p>
-          <div class="map-nav">
-            <button type="button" class="btn map-prev">Prev</button>
-            <button type="button" class="btn map-next">Next</button>
-          </div>
-        `;
-
-        const img = popup.querySelector("img");
+    strip.querySelectorAll("img").forEach((img) => {
         img.addEventListener(
             "error",
             () => {
                 const fallback = document.createElement("div");
                 fallback.className = "map-missing";
-                fallback.textContent = `Missing image: ${p.src}`;
+                fallback.textContent = "Missing image";
                 img.replaceWith(fallback);
             },
             { once: true }
         );
+    });
 
-        popup.hidden = false;
-        popup
-            .querySelector(".map-close")
-            .addEventListener("click", closePhoto);
-        popup
-            .querySelector(".map-prev")
-            .addEventListener("click", () => openPhoto(activeIndex - 1));
-        popup
-            .querySelector(".map-next")
-            .addEventListener("click", () => openPhoto(activeIndex + 1));
+    function select(i) {
+        if (i === activeIndex) return;
+        activeIndex = i;
+
+        pinsWrap.querySelectorAll(".map-pin").forEach((b, k) => {
+            b.classList.toggle("is-active", k === i);
+        });
+
+        strip.querySelectorAll(".map-card").forEach((c, k) => {
+            c.classList.toggle("is-active", k === i);
+        });
+
+        const card = strip.querySelector(`.map-card[data-idx="${i}"]`);
+        card?.scrollIntoView({
+            behavior: reduce ? "auto" : "smooth",
+            block: "nearest",
+            inline: "center"
+        });
     }
 
     pinsWrap.addEventListener("click", (e) => {
         const btn = e.target.closest(".map-pin");
         if (!btn) return;
-        openPhoto(Number(btn.dataset.idx));
+        select(Number(btn.dataset.idx));
+    });
+
+    strip.addEventListener("click", (e) => {
+        const card = e.target.closest(".map-card");
+        if (!card) return;
+        select(Number(card.dataset.idx));
+        stage.scrollIntoView({
+            behavior: reduce ? "auto" : "smooth",
+            block: "nearest"
+        });
     });
 
     stage.addEventListener("keydown", (e) => {
-        if (e.key === "Escape" && !popup.hidden) {
-            closePhoto();
+        if (!placed.length) return;
+        if (e.key === "Escape") {
+            activeIndex = -1;
+            pinsWrap
+                .querySelectorAll(".map-pin")
+                .forEach((b) => b.classList.remove("is-active"));
+            strip
+                .querySelectorAll(".map-card")
+                .forEach((c) => c.classList.remove("is-active"));
+        }
+        if (e.key === "ArrowRight") {
+            e.preventDefault();
+            select((activeIndex + 1 + placed.length) % placed.length);
+        }
+        if (e.key === "ArrowLeft") {
+            e.preventDefault();
+            select((activeIndex - 1 + placed.length) % placed.length);
         }
     });
 }
@@ -758,6 +827,9 @@ function rest() {
 
 function buildThings() {
     THINGS.forEach((d, i) => {
+        // merged page: the shell now opens travel+photos
+        const pageId = d.id === "shell" ? "travel" : d.id;
+
         const t = (T[d.id] = { ...d, fx: d.x, fy: d.y, rest: d.y });
         const m = M[d.id];
         const el = (t.el = document.createElement("button"));
@@ -849,11 +921,11 @@ function buildThings() {
             el.classList.remove("drag");
 
             if (!moved) {
-                return pull(d.id, { x: e.clientX, y: e.clientY });
+                return pull(pageId, { x: e.clientX, y: e.clientY });
             }
 
             if (!inTank(e.clientX, e.clientY)) {
-                return pull(d.id, { x: e.clientX, y: e.clientY });
+                return pull(pageId, { x: e.clientX, y: e.clientY });
             }
 
             t.fx = clamp(t.fx, 0.07, 0.93);
@@ -878,7 +950,7 @@ function buildThings() {
         el.addEventListener("pointercancel", up);
 
         el.addEventListener("click", (e) => {
-            if (e.detail === 0) pull(d.id);
+            if (e.detail === 0) pull(pageId);
         });
     });
 }
@@ -905,11 +977,13 @@ const chips = (a) => `
   </ul>
 `;
 
+// WIN: travel (merged) keeps the camera icon / photos.jpg window title
 const WIN = {
-    shell: ["tb-aqua", "travel.txt"],
+    shell: ["tb-aqua", "travel+photos"],
+    travel: ["tb-aqua", "travel+photos"],
     clapper: ["tb-violet", "movies.txt"],
     chest: ["tb-sun", "projects.exe"],
-    camera: ["tb-blue", "photos.jpg"],
+    camera: ["tb-blue", "travel+photos"],
     book: ["tb-violet", "reads.txt"],
     receipt: ["tb-orange", "experience.txt - The Reef Cafe"],
     bottle: ["tb-aqua", "bottle.msg"]
@@ -1137,7 +1211,10 @@ function initRack() {
 // ============================================================
 
 const VIEWS = {
-    shell: () => `
+    // Merged travel + photos page
+    travel: () => `
+    <p class="pg-lede">continuously updating ......</p>
+
     <div class="traits">
       ${D.travel.traits.map((t) => `
         <div class="trait">
@@ -1147,18 +1224,23 @@ const VIEWS = {
         </div>
       `).join("")}
     </div>
-    ${chips(D.travel.places)}
-  `,
 
-    // FIX: camera view now renders the interactive photo map
-    camera: () => `
-    <p class="pg-lede">half of these are just me chasing whatever light was left—click a pin to open it.</p>
+    ${chips(D.travel.places)}
+
     <div id="photoMapStage" class="map-stage" tabindex="0" aria-label="Interactive photo map">
       ${renderWorldSvg()}
+      <svg class="map-leaders-svg" viewBox="0 0 100 50" preserveAspectRatio="none" aria-hidden="true">
+        <g id="photoMapLeaders"></g>
+      </svg>
       <div id="photoMapPins" class="map-pins"></div>
-      <div id="photoMapPopup" class="map-popup" hidden></div>
     </div>
+
+    <div id="photoStrip" class="map-strip" aria-label="Photos"></div>
   `,
+
+    // Keep shell/camera aliases pointing at travel just in case
+    shell: () => VIEWS.travel(),
+    camera: () => VIEWS.travel(),
 
     receipt: () => {
         const ex = D.experience;
@@ -1258,6 +1340,7 @@ const VIEWS = {
 };
 
 const EXTRA = {
+    travel: () => "",
     receipt: () =>
         D.experience.blurb
             ? `
@@ -1271,13 +1354,24 @@ const EXTRA = {
 // PAGE NAVIGATION
 // ============================================================
 
-const ORDER = THINGS.map((t) => t.id);
+// Canonical page order (shell replaced by merged travel page)
+const ORDER = ["travel", "clapper", "chest", "book", "receipt", "bottle"];
+
+const ALIAS = {
+    shell: "travel",
+    camera: "travel"
+};
+
 const visited = new Set();
 let current = null;
 
+const canon = (id) => ALIAS[id] || id;
+
 const hashId = () => {
     const m = location.hash.match(/^#\/(\w+)$/);
-    return m && T[m[1]] ? m[1] : null;
+    if (!m) return null;
+    const id = canon(m[1]);
+    return T[id] ? id : null;
 };
 
 const segs = (el, n, on) => {
@@ -1290,12 +1384,12 @@ const segs = (el, n, on) => {
 };
 
 const setCount = () => {
-    $("count").textContent = `opened ${visited.size} of ${THINGS.length}`;
-    segs($("tsegs"), THINGS.length, visited.size);
+    $("count").textContent = `opened ${visited.size} of ${ORDER.length}`;
+    segs($("tsegs"), ORDER.length, visited.size);
 };
 
 function returnThing(id, quiet) {
-    const t = T[id];
+    const t = T[id] || T["shell"];
     if (!t) return;
 
     t.fx = rnd(0.15, 0.85);
@@ -1321,24 +1415,33 @@ function returnThing(id, quiet) {
 }
 
 function showPage(id, at) {
-    if (current && current !== id) returnThing(current, true);
+    id = canon(id);
 
+    if (current && current !== id) returnThing(current, true);
     current = id;
     visited.add(id);
 
-    const t = T[id];
-    const m = M[id];
+    // For merged travel, hide/return the shell item
+    const t = T[id] || T["shell"];
+    const m = M[id] || M["shell"];
     const pg = $("page");
-    const nx = M[ORDER[(ORDER.indexOf(id) + 1) % ORDER.length]];
-    const [tb, file] = WIN[id];
+    const nxId = ORDER[(ORDER.indexOf(id) + 1) % ORDER.length];
+    const nx = M[nxId] || M["shell"];
+    const [tb, file] = WIN[id] || WIN["shell"];
 
-    t.el.hidden = true;
-    t.el.classList.add("seen");
+    if (t) {
+        t.el.hidden = true;
+        t.el.classList.add("seen");
+    }
+    if (id === "travel" && T["camera"]) {
+        T["camera"].el.hidden = true;
+        T["camera"].el.classList.add("seen");
+    }
 
     pg.innerHTML = `
     <div class="win pgwin">
       <div class="tb ${tb}">
-        <span class="tb-ic">${sp(id, 0.5)}</span>
+        <span class="tb-ic">${sp(id === "travel" ? "camera" : id, 0.5)}</span>
         <span class="tb-t">${esc(file)}</span>
         <span class="ctl">
           <button class="pg-min" aria-label="minimize" data-snd="close">_</button>
@@ -1348,14 +1451,14 @@ function showPage(id, at) {
       </div>
       <div class="pgbody">
         <aside class="pg-left">
-          <span class="pg-ic" style="--px:9px">${sp(id, 1)}</span>
+          <span class="pg-ic" style="--px:9px">${sp(id === "travel" ? "camera" : id, 1)}</span>
           <span class="pg-kick">${esc(m.kicker)}</span>
           <h1>${esc(m.title)}</h1>
           <p class="pg-fact">${esc(m.fact)}</p>
           ${(EXTRA[id] || (() => ""))()}
           <div class="pg-btns">
             <button class="btn pg-back" data-snd="close">&lt; back to the tank</button>
-            <button class="btn def pg-next" data-id="${nx.id}" data-snd="grab">
+            <button class="btn def pg-next" data-id="${nxId}" data-snd="grab">
               next: ${esc(nx.label)} &gt;
             </button>
           </div>
@@ -1365,7 +1468,7 @@ function showPage(id, at) {
         </section>
       </div>
       <div class="status">
-        <span>${visited.size} of ${THINGS.length} opened</span>
+        <span>${visited.size} of ${ORDER.length} opened</span>
         <span class="sp"></span>
         <span class="hide-s">esc to close</span>
       </div>
@@ -1373,7 +1476,7 @@ function showPage(id, at) {
   `;
 
     const r = at || (() => {
-        const b = t.el.getBoundingClientRect();
+        const b = (t || T["shell"]).el.getBoundingClientRect();
         return {
             x: b.left + b.width / 2,
             y: b.top + b.height / 2
@@ -1392,13 +1495,11 @@ function showPage(id, at) {
 
     setCount();
 
-    // Initialize movie carousel when movies page opens
     if (id === "clapper") {
         initRack();
     }
 
-    // FIX: initialize photo map when photos page opens
-    if (id === "camera") {
+    if (id === "travel") {
         initPhotoMap(D.photos);
     }
 
@@ -1412,10 +1513,11 @@ function hidePage(back) {
     $("page").hidden = true;
     document.body.classList.remove("paged");
     document.title = D.profile.name;
-    returnThing(id, !back);
+    returnThing(id === "travel" ? "shell" : id, !back);
 }
 
 function pull(id, at) {
+    id = canon(id);
     if (current === id) return;
     play("splash");
     if (at) drip(at.x, at.y, 8);
@@ -1437,8 +1539,9 @@ $("page").addEventListener("click", (e) => {
     const nx = e.target.closest(".pg-next");
 
     if (nx) {
-        history.replaceState({ page: nx.dataset.id }, "", "#/" + nx.dataset.id);
-        showPage(nx.dataset.id);
+        const id = canon(nx.dataset.id);
+        history.replaceState({ page: id }, "", "#/" + id);
+        showPage(id);
         return;
     }
 
@@ -1835,6 +1938,19 @@ $("form").addEventListener("submit", async (e) => {
         D.tank.forEach((m) => {
             M[m.id] = { ...m };
         });
+
+        // Make sure the merged travel page has metadata even if tank.json
+        // only has "shell" / "camera"
+        if (!M.travel) {
+            const base = M.shell || M.camera || {
+                id: "travel",
+                label: "travel+photos",
+                kicker: "SNAPSHOTS & PLACES",
+                title: "travel+photos",
+                fact: "continuously updating ......"
+            };
+            M.travel = { ...base, id: "travel", label: "travel+photos" };
+        }
 
         buildHero(D.profile);
         buildThings();
